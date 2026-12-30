@@ -1,5 +1,6 @@
 // Données d'une carte : relief, route, requêtes de surface pour la physique.
 import { GRIP } from './grip.js';
+import { profil } from './jeux.js';
 const inflate = async r => new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
 function unpack(b, n, base, q) {
   const N = n * n, v = new Uint16Array(N), out = new Float32Array(N);
@@ -62,7 +63,7 @@ export class GameMap {
   surface(x, z, out = {}) {
     const L = this.locate(x, z), hw = this.hw, W = this.wx; out.L = L; let h, nx = 0, nz = 0, ny = 1; const n = out.n || (out.n = [0, 1, 0]);
     if (L && !L.over && Math.abs(L.lat) < hw + 2.6) {
-      const a = Math.abs(L.lat); h = this.roadHeight(L); const j = this.wrap(L.i + 1), k = this.wrap(L.i - 1), R = this.road, gr = (R[j * 4 + 1] - R[k * 4 + 1]) / 4, side = -L.bank - (a > hw ? Math.sign(L.lat) * .16 : 0);
+      const a = Math.abs(L.lat); h = this.roadHeight(L); let rs = 0; if (this.ramps?.length) for (const r of this.ramps) { const d = L.s - r.s; if (d > -r.len && d < r.len && Math.abs(L.lat - r.lat) < r.w / 2) { h += profil(r, d); rs = (profil(r, d + .1) - profil(r, d - .1)) / .2; out.ramp = r; } } const j = this.wrap(L.i + 1), k = this.wrap(L.i - 1), R = this.road, gr = (R[j * 4 + 1] - R[k * 4 + 1]) / 4 + rs, side = -L.bank - (a > hw ? Math.sign(L.lat) * .16 : 0);
       nx = -(gr * L.tx + side * L.tz); nz = -(gr * L.tz - side * L.tx); const l = Math.hypot(nx, 1, nz); n[0] = nx / l; n[1] = 1 / l; n[2] = nz / l; const on = a < hw + .15; out.on = on;
       const pud = on && W.puddle > 0 && !this.winter ? this.puddleAt(x, z, L.lat) : 0; out.water = pud; h += on ? noise(x / 3.1, z / 3.1) * .008 : noise(x / 2, z / 2) * .05; const cg = this.winter && !this.loop && a > hw - .2 ? Math.exp(-(((a - hw - .95) / .7) ** 2)) : 0; h += cg * this.bankAt(L.s, Math.sign(L.lat)) * .55;
       const track = this.winter ? Math.exp(-Math.pow((Math.abs(a - hw * .5) - .75) / .34, 2)) : 0; Object.assign(out, on ? GRIP.road(W.wet, pud, this.winter, track) : GRIP.off(W.wet, this.winter)); out.roll += cg * .22; out.kind = this.winter ? 'neige' : on ? 'route' : 'terre';

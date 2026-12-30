@@ -15,6 +15,8 @@ export class Sound {
   crash(sp) { const v = Math.min(1.4, sp / 11); this.burst(180, .7, v, .5, 'lowpass'); this.burst(1700, 2, v * .5, .25); this.burst(3800, 4, v * .3, .5, 'bandpass', .04); }
   thunder(d) { this.burst(150, .5, .9, 3.4, 'lowpass', d); this.burst(80, .5, .8, 4.6, 'lowpass', d + .35); }
   horn(on) { if (!this.ctx) return; if (!this.hg) { const C = this.ctx, g = this.hg = C.createGain(), F = C.createBiquadFilter(); F.type = 'lowpass'; F.frequency.value = 2600; g.gain.value = 0; F.connect(g).connect(this.master); for (const f of [415, 522]) { const o = C.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.connect(F); o.start(); } } this.hg.gain.setTargetAtTime(on * .13, this.ctx.currentTime, .012); }
+  pop() { this.burst(190 + Math.random() * 160, 1.1, .5, .09); this.burst(2300, 1.5, .18, .05); }
+  but() { if (!this.ctx) return; const C = this.ctx; [392, 523, 659, 784].forEach((f, i) => { const o = C.createOscillator(), g = C.createGain(), t = C.currentTime + i * .11; o.type = 'square'; o.frequency.value = f; g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.09, t + .02); g.gain.exponentialRampToValueAtTime(.001, t + (i > 2 ? .9 : .22)); o.connect(g).connect(this.master); o.start(t); o.stop(t + 1); }); }
   shift() { this.burst(520, 1.2, .1, .07); }
   volume(v) { this.vol = v; if (this.master) this.master.gain.setTargetAtTime(v, this.ctx.currentTime, .05); }
 }

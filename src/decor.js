@@ -2,12 +2,13 @@
 import * as THREE from '../vendor/three.module.js';
 import { propMat } from './flora.js';
 import { noise } from './map.js';
+import { HD } from './terrain.js';
 const rng = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
 const V2 = THREE.Vector2;
 
 // Matière photographique : UV en mètres, relief recalculé dans l'écran (pas de tangentes à stocker), hauteur dans le bleu.
 export function matiere(l, name, o = {}, { bump = 1, body = '', ao = .45 } = {}) {
-  const T = (s, srgb) => { const t = l.load(`assets/tex/${name}_${s}.webp`); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
+  const T = (s, srgb) => { const t = l.load(`assets/tex/${name}_${s}.webp`); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 12; t.nom = `${name}_${s}.webp`; HD.push(t); if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
   const tn = T('n'), m = propMat({ map: T('d', 1), vertexColors: true, roughness: .88, side: THREE.DoubleSide, ...o }, 'mat-' + name + bump, body), ob = m.onBeforeCompile;
   m.onBeforeCompile = s => { ob(s); s.uniforms.tN = { value: tn }; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tN; vec3 gT;')
     .replace('#include <map_fragment>', `#include <map_fragment>\n gT = texture2D(tN, vMapUv).xyz; diffuseColor.rgb *= mix(${(1 - ao).toFixed(2)}, 1.12, gT.z);`)

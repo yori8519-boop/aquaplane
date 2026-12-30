@@ -25,7 +25,7 @@ export class Vehicle {
     this.input = { throttle: 0, brake: 0, steer: 0, hand: 0 };
     this.assist = { abs: true, slip: .1, esc: .6, mu: 1.05 };
     this.gear = 1; this.rpm = spec.idle; this.shiftT = 0; this.auto = true; this.steer = 0;
-    this.damage = { total: 0, engine: 0, steer: 0, hits: [] };
+    this.damage = { total: 0, engine: 0, steer: 0, hits: [] }; this.sport = false; this.nitro = 1; this.boost = 1; this.hold = 0; this.touch = 0;
     this.m = spec.mass; const m = spec.mass, L = 4.4, W = 1.8, H = 1.25;
     this.I = [m * (L * L + H * H) / 12 * 1.05, m * (L * L + W * W) / 12 * 1.02, m * (W * W + H * H) / 12 * 1.25];
     this.h = spec.cg; // hauteur du centre de gravité
@@ -70,7 +70,7 @@ export class Vehicle {
     const r = [p[0] - this.pos[0], p[1] - this.pos[1], p[2] - this.pos[2]], v = this.velAt(...r);
     if (va) { v[0] -= va[0]; v[1] -= va[1]; v[2] -= va[2]; }
     const vn = v[0] * n[0] + v[1] * n[1] + v[2] * n[2];
-    for (let i = 0; i < 3; i++) this.pos[i] += n[i] * depth * push;
+    if (im || va) this.touch = .3; for (let i = 0; i < 3; i++) this.pos[i] += n[i] * depth * push;
     if (vn >= 0) return 0;
     const j = -(1 + e) * vn / (this.invMassAt(...r, ...n) + im); const t = [v[0] - vn * n[0], v[1] - vn * n[1], v[2] - vn * n[2]], tl = Math.hypot(...t) || 1;
     const jt = Math.min(mu * j, tl / this.invMassAt(...r, t[0] / tl, t[1] / tl, t[2] / tl)) / tl;
@@ -95,21 +95,21 @@ export class Vehicle {
     const lv = V.inv(q, ...this.v), yaw = V.inv(q, ...this.w)[1], fw = this.wheels[0], rw = this.wheels[2], den = Math.max(sp, 3), as = this.assist, moving = vf > 0 ? 1 : 0;
     const bf = Math.atan2(lv[0] + yaw * fw.z, den) * moving, br0 = Math.atan2(lv[0] + yaw * rw.z, den) * moving, beta = Math.atan2(lv[0], den) * moving; this.beta = beta;
     const soft = fw.surf?.soft || 1, peak = PEAK * soft * 1.05, u = I.steer, au = Math.abs(u), k = ss(3, 11, sp) * moving, slip = ss(.05, .16, Math.abs(br0));
-    this.free = I.hand > .1 ? .9 : Math.max(0, (this.free || 0) - dt); const esc = as.esc * (this.free > 0 ? .2 : 1);
+    this.free = I.hand > .1 ? .9 : Math.max(0, (this.free || 0) - dt); const esc = as.esc * (this.free > 0 ? .2 : 1) * (this.sport ? .75 : 1);
     const grp = u * peak + bf * mix(.25 + .7 * slip * (.35 + .65 * as.esc), 1, au); let target = mix(u * s.lock, grp, k);
     target = clamp(target, -s.lock, s.lock) + this.damage.steer; const rate = 5.5 * dt; this.steer += clamp(target - this.steer, -rate, rate);
     const wb = this.wheels[0].z - this.wheels[2].z;
     // moteur et boîte
     const drv = this.wheels.filter(w => w.front ? s.split > 0 : s.split < 1); const om = drv.reduce((a, w) => a + w.om * (drv.length === 4 ? (w.front ? s.split : 1 - s.split) : 1) / 2, 0);
-    let G = this.ratio(), thr = I.throttle; if (this.shiftT > 0) { this.shiftT -= dt; if (!s.ev) thr *= .05; }
+    let G = this.ratio(), thr = this.sport ? Math.pow(I.throttle, .7) : I.throttle; if (this.shiftT > 0) { this.shiftT -= dt; if (!s.ev) thr *= .05; }
     const wr = Math.abs(om * G) * 9.549; let rpm = wr; if (!s.ev && this.gear !== 0) { const launch = mix(s.idle, s.red * .52, thr); if (rpm < launch) rpm = mix(rpm, launch, clamp(1 - sp / 14, 0, 1) * .9 + .0); rpm = Math.max(rpm, s.idle); }
     this.rpm += (rpm - this.rpm) * Math.min(1, dt * (s.ev ? 40 : 14));
-    let T = 0; const er = Math.max(this.rpm * .3 + rpm * .7, 1); if (G) { T = this.torque(er) * thr * (1 - this.damage.engine * .75); if (!s.ev) T -= (1 - thr) * s.nm * .11 * clamp(wr / s.red * 1.6, 0, 1); else T -= (1 - thr) * Math.min(s.nm * .12, sp * 40) * (sp > 1 ? 1 : 0); }
+    let T = 0; const er = Math.max(this.rpm * .3 + rpm * .7, 1); if (G) { T = this.torque(er) * thr * (1 - this.damage.engine * .75) * this.boost * (this.sport ? 1.08 : 1); /* frein moteur : toujours opposé à la rotation, nul à l'arrêt */ const dir = Math.sign(om * G) * clamp(Math.abs(om) / 2, 0, 1); T -= dir * (1 - thr) * (s.ev ? Math.min(s.nm * .12, sp * 40) : s.nm * .11 * clamp(wr / s.red * 1.6, 0, 1)); }
     if (wr > s.red * 1.03) T = Math.min(T, -s.nm * .15);
     // antipatinage : le couple est borné par ce que les pneus moteurs peuvent réellement passer au sol
-    let sl = 0, cap = 1e9; for (const w of drv) if (w.front || !I.hand) sl = Math.max(sl, Math.abs(w.kap) / (w.surf?.soft || 1));
+    const slipT = as.slip * (this.sport ? 1.5 : 1); let sl = 0, cap = 1e9; for (const w of drv) if (w.front || !I.hand) sl = Math.max(sl, Math.abs(w.kap) / (w.surf?.soft || 1));
     if (T > 0) { for (const fr of [true, false]) { const share = fr ? s.split : 1 - s.split; if (share <= 0) continue; let c = 0; for (const w of drv) if (w.front === fr) { const b = Math.min(.92, Math.abs(w.alp) / (PEAK * (w.surf?.soft || 1))); c += (w.D || w.load * 9.81 * s.mu * .6) * Math.sqrt(1 - b * b) * w.r; } cap = Math.min(cap, c / share); }
-      cap *= 1.04 - .95 * clamp((sl - as.slip * .55) / as.slip, 0, 1); T = Math.min(T, Math.max(cap / Math.abs(G * s.eff), s.nm * .03)); }
+      cap *= 1.04 - .95 * clamp((sl - slipT * .55) / slipT, 0, 1); T = Math.min(T, Math.max(cap / Math.abs(G * s.eff), s.nm * .03)); }
     const axT = T * G * s.eff;
     if (this.auto && this.shiftT <= 0) this.autoShift(wr, vf, 0);
     // forces sur chaque roue
@@ -153,20 +153,25 @@ export class Vehicle {
     // aérodynamique
     const v = this.speed, dq = .6 * v * s.cda; F[0] -= this.v[0] * dq; F[1] -= this.v[1] * dq; F[2] -= this.v[2] * dq; const df = .6 * s.cla * vf * vf; F[0] -= up[0] * df; F[1] -= up[1] * df; F[2] -= up[2] * df;
     { const a = V.rot(q, 0, 0, -.12); M[0] += -(a[1] * up[2] - a[2] * up[1]) * df; M[2] += -(a[0] * up[1] - a[1] * up[0]) * df; }
+    // turbo de l'Ami : réserve limitée, poussée dans l'axe et nez qui se lève
+    const push = s.turbo && this.sport && I.throttle > .3 && this.nitro > 0 && this.gear > 0; this.burning = push; if (push) { const P = this.m * 8.5 * (this.ground ? 1 : .6); for (let i = 0; i < 3; i++) F[i] += f[i] * P; const k = P * (this.ground ? .2 : .02) * (sp < 45 ? 1 : 0); for (let i = 0; i < 3; i++) M[i] -= lf[i] * k; this.nitro = Math.max(0, this.nitro - dt / 4.5); if (!this.nitro) this.sport = false; } else if (s.turbo) this.nitro = Math.min(1, this.nitro + dt / 9);
     for (let i = 0; i < 3; i++) this.v[i] += F[i] / this.m * dt;
     const t = V.inv(q, ...M), wl = V.inv(q, ...this.w), J = this.I;
     wl[0] += (t[0] - (J[2] - J[1]) * wl[1] * wl[2]) / J[0] * dt; wl[1] += (t[1] - (J[0] - J[2]) * wl[2] * wl[0]) / J[1] * dt; wl[2] += (t[2] - (J[1] - J[0]) * wl[0] * wl[1]) / J[2] * dt;
     const dmp = this.ground ? .12 : .25; for (let i = 0; i < 3; i++) wl[i] *= 1 - dmp * dt; this.w = V.rot(q, ...wl);
+    // à l'arrêt, un pneu ne glisse pas : la voiture reste où elle est tant que personne ne la pousse
+    this.touch = Math.max(0, this.touch - dt); const quiet = this.ground > 2 && I.throttle < .02 && !I.rev && this.touch <= 0 && Math.hypot(this.v[0], this.v[2]) < .45 && (fw.surf?.n[1] || 1) > .86; this.hold = quiet ? this.hold + dt : 0;
+    if (quiet) { const e = this.hold > .18 ? 0 : Math.exp(-dt * 16); this.v[0] *= e; this.v[2] *= e; this.w[1] *= e; for (const w of this.wheels) w.om *= e; }
     for (let i = 0; i < 3; i++) this.pos[i] += this.v[i] * dt;
     const [a, b, c] = this.w, e = dt / 2, [x, y, z, w] = q; const Q = [x + e * (a * w + b * z - c * y), y + e * (b * w + c * x - a * z), z + e * (c * w + a * y - b * x), w - e * (a * x + b * y + c * z)], l = Math.hypot(...Q); this.q = Q.map(k => k / l);
     this.air = this.ground ? 0 : this.air + dt;
   }
-  shift(d) { const n = clamp(this.gear + d, -1, this.spec.gears.length); if (n !== this.gear && this.shiftT <= 0) { this.gear = n; this.shiftT = this.spec.shift; this.shifted = d; } }
+  shift(d) { const n = clamp(this.gear + d, -1, this.spec.gears.length); if (n !== this.gear && this.shiftT <= 0) { this.gear = n; this.shiftT = this.spec.shift * (this.sport ? .5 : 1); this.shifted = d; } }
   autoShift(wr, vf, sl) {
     const s = this.spec, I = this.input; if (this.gear < 0) { if (I.throttle > .1 && !I.rev) { this.gear = 1; } return; }
     if (I.rev && vf < 1.5) { this.gear = -1; return; } if (s.ev || this.gear < 1) { if (this.gear < 1) this.gear = 1; return; }
-    const vr = Math.abs(vf) / this.wheels[2].r * 9.549, up = mix(.5, .97, clamp(I.throttle * 1.1, 0, 1)) * s.red; const now = this.time; if (now - (this.lastShift || 0) < .45) return;
+    const vr = Math.abs(vf) / this.wheels[2].r * 9.549, up = mix(this.sport ? .78 : .5, .97, clamp(I.throttle * 1.1, 0, 1)) * s.red; const now = this.time; if (now - (this.lastShift || 0) < .45) return;
     if (vr * this.ratio() > up && this.gear < s.gears.length && !(sl > .5)) { this.shift(1); this.lastShift = now; }
-    else if (this.gear > 1) { const lo = vr * this.ratio(this.gear - 1); if (lo < mix(.42, .8, I.throttle) * s.red || (I.brake > .3 && lo < .82 * s.red)) { this.shift(-1); this.lastShift = now; } }
+    else if (this.gear > 1) { const lo = vr * this.ratio(this.gear - 1); if (lo < mix(this.sport ? .62 : .42, this.sport ? .88 : .8, I.throttle) * s.red || (I.brake > .3 && lo < .82 * s.red)) { this.shift(-1); this.lastShift = now; } }
   }
 }

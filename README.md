@@ -3,10 +3,11 @@
 Jeu de conduite réaliste dans le navigateur, écrit en JavaScript avec three.js, sans étape de compilation.
 
 - **Trois routes réelles** reconstruites depuis les données de l'IGN : le col du Galibier, le col de Turini et le circuit de la Sarthe (les Hunaudières se prennent à fond).
-- **Huit voitures** : Porsche 930 Turbo, Porsche 911 Carrera 4S, Toyota AE86, Nissan Skyline GT-R R34, Toyota Supra MK4, Audi R8 V10, Mercedes-AMG GT R, Tesla Roadster.
+- **Dix voitures** : Porsche 930 Turbo, Porsche 911 Carrera 4S, Toyota AE86, Nissan Skyline GT-R R34, Toyota Supra MK4, Audi R8 V10, Mercedes-AMG GT R, Tesla Roadster, Mazda MX-5 Miata et une Citroën Ami turbo parfaitement déraisonnable. Mode Sport sur les plus récentes.
 - **Été ou hiver, jour, crépuscule ou nuit, sec, après la pluie, averse ou orage** : l'heure et la météo se choisissent séparément. Avec flaques et reflets en espace écran, gouttes sur la carrosserie et le pare-brise, essuie-glaces, projections des roues, neige avec congères, ornières et traces de pneus.
 - **Mode chill** sans dégâts, **mode réaliste** avec tôle froissée, moteur et direction touchés.
 - **Multijoueur** jusqu'à 5, de pair à pair, avec un code de salon : on peut se pousser, klaxonner et se rejoindre.
+- **Bac à sable** (tremplins, cônes, bottes de paille, ballon géant et buts) et **partie de Loup** entre amis.
 - **Balade libre** par défaut ; le chronomètre s'active dans les réglages.
 
 ## Lancer le jeu
@@ -30,6 +31,7 @@ Puis ouvrir http://localhost:5173. N'importe quel serveur de fichiers statiques 
 | Tourner autour de la voiture | Glisser à la souris, molette | Stick droit |
 | Regarder derrière | B | |
 | Klaxon | H | R3 |
+| Mode Sport, turbo | F | B |
 | Rejoindre un ami | T | |
 | Replacer la voiture | R | X |
 | Vitesses (boîte manuelle) | A E | LB RB |
@@ -56,8 +58,8 @@ Les joueurs sont reliés directement en WebRTC ; seul l'échange initial passe p
 
 - Relief, photographies aériennes, routes et bâtiments : © IGN, Licence Ouverte 2.0.
 - Tracé du circuit : © contributeurs OpenStreetMap, ODbL.
-- Voitures (CC BY 4.0, modèles modifiés : maillages allégés, matériaux refaits) : Porsche 930 par [Karol Miklas](https://sketchfab.com/karolmiklas), Porsche 911 par [JK3Dstudios](https://sketchfab.com/JK3Dstudio), AE86 et Skyline R34 par [Lexyc16](https://sketchfab.com/Lexyc16), Supra par [Willy Decarpentrie](https://sketchfab.com/skudgee), Audi R8 par [IPfuentes](https://sketchfab.com/IPfuentes), AMG GT R par [SimonStrikesBack](https://sketchfab.com/SimonStrikesBack), Tesla Roadster par [metarex.4d](https://sketchfab.com/metarex.4d).
-- Pins : c3posw01, CC BY 4.0. Ciels, sols, neige, sapins, feuillus, rochers, falaises scannées et matières des bâtiments : Poly Haven, CC0.
+- Voitures (CC BY 4.0, modèles modifiés : maillages allégés, matériaux refaits) : Porsche 930 par [Karol Miklas](https://sketchfab.com/karolmiklas), Porsche 911 par [JK3Dstudios](https://sketchfab.com/JK3Dstudio), AE86 et Skyline R34 par [Lexyc16](https://sketchfab.com/Lexyc16), Supra par [Willy Decarpentrie](https://sketchfab.com/skudgee), Audi R8 par [IPfuentes](https://sketchfab.com/IPfuentes), AMG GT R par [SimonStrikesBack](https://sketchfab.com/SimonStrikesBack), Tesla Roadster par [metarex.4d](https://sketchfab.com/metarex.4d), Mazda MX-5 Miata par [BlackSnow02](https://sketchfab.com/BlackSnow02), Citroën Ami vraisemblablement par [niev](https://sketchfab.com/niev) (à confirmer).
+- Chênes et hêtres : [Nicholas01](https://sketchfab.com/Nicholas01), CC BY 4.0. Ciels, sols, neige, sapins, pins, rochers, falaises scannées et matières des bâtiments : Poly Haven, CC0.
 - three.js et PeerJS : licence MIT.
 
 Projet de fan non commercial, sans lien avec les constructeurs ni avec les organisateurs du circuit. Les noms et logos appartiennent à leurs propriétaires.

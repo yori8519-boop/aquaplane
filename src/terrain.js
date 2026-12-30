@@ -5,7 +5,7 @@ import { NOISE } from './map.js';
 export const U = { // uniformes partagés par tous les matériaux du décor
   uTime: { value: 0 }, uWet: { value: 0 }, uPuddle: { value: 0 }, uRain: { value: 0 }, uSnow: { value: 0 }, uFogCol: { value: new THREE.Color() }, uFogSun: { value: new THREE.Color() }, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uFogD: { value: .00022 }, uFogH: { value: .004 },
   uNoise: { value: null }, uPrev: { value: null }, uPrevDepth: { value: null }, uPrevVP: { value: new THREE.Matrix4() }, uPrevInv: { value: new THREE.Matrix4() }, uSSR: { value: 1 }, uCube: { value: null }, uCam: { value: new THREE.Vector3() }, uNF: { value: new THREE.Vector2(.1, 1e4) },
-  uHead: { value: 0 }, uHeadPos: { value: new THREE.Vector3() }, uHeadDir: { value: new THREE.Vector3(0, 0, 1) }, uTrack: { value: null }, uTrackBox: { value: new THREE.Vector4(0, 0, 1, 0) }, uEnvI: { value: 1 }, uFlash: { value: 0 }, uTail: { value: 0 }, uShT: { value: null }, uShS: { value: 1 }, uPCar: { value: new THREE.Matrix4() },
+  uHead: { value: 0 }, uHeadPos: { value: new THREE.Vector3() }, uHeadDir: { value: new THREE.Vector3(0, 0, 1) }, uTrack: { value: null }, uTrackBox: { value: new THREE.Vector4(0, 0, 1, 0) }, uEnvI: { value: 1 }, uFlash: { value: 0 }, uTail: { value: 0 }, uShT: { value: null }, uShS: { value: 1 }, uPCar: { value: new THREE.Matrix4() }, uCubeP: { value: new THREE.Vector4(0, 0, 0, 0) },
 };
 export const FOG = /* glsl */`
 uniform vec3 uFogCol, uFogSun, uSunDir; uniform float uFogD, uFogH, uFlash;
@@ -19,7 +19,7 @@ vec3 headlight(vec3 wp, vec3 n) { vec3 d = wp - uHeadPos; float l = length(d); d
   vec3 o = vec3(0.); if (uHead > 0. && z > 0.) { float b = exp(-x * x * 5.) * smoothstep(.09, -.03, y) * smoothstep(-.6, -.05, y) + .35 * exp(-(x * x * 24. + y * y * 60.)); o += vec3(1., .93, .8) * uHead * b * 1500. / (45. + l * l) * (.25 + .75 * max(dot(n, -d), 0.)) * smoothstep(320., 80., l); }
   if (uTail > 0. && z < 0.) o += vec3(1., .03, .015) * uTail * 5. / (1.5 + l * l) * max(-z, 0.) * (.3 + .7 * max(dot(n, -d), 0.)); return o; }`;
 
-const tex = (l, u, srgb, aniso = 8) => { const t = l.load(u); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
+export const HD = []; const tex = (l, u, srgb, aniso = 12) => { const t = l.load(u); HD.push(t); t.nom = u.split('/').pop(); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
 export const hook = (m, fn, key) => { m.onBeforeCompile = s => { Object.assign(s.uniforms, U); fn(s); }; m.customProgramCacheKey = () => key; return m; };
 
 const G = 64; // cellules par côté d'un bloc
@@ -68,7 +68,7 @@ export class Terrain {
         vec3 col = ph * mix(1., mix(dl, dl * dl2, .5), mix(.35, .92, nearK)) * (.82 + .36 * n1); { float cv = texture2D(uRn, vW.zy / 7.5).z * tw.x + texture2D(uRn, vW.xz / 7.5).z * tw.y + texture2D(uRn, vW.xy / 7.5).z * tw.z; col *= mix(1., mix(.42, 1.18, cv), rock * nearK); vec3 rk = vec3(dot(rx, vec3(.33))) * vec3(1.18, 1.1, .98) * 1.25; col = mix(col, rk, rock * (.25 + .4 * nearK)); }
         // relief fin : normales de détail projetées sur la pente
         vec3 dn = texture2D(uGn, uvg).xyz * 2. - 1.; vec3 rnx = texture2D(uRn, vW.zy / 7.5).xyz * 2. - 1., rny = texture2D(uRn, vW.xz / 7.5).xyz * 2. - 1., rnz = texture2D(uRn, vW.xy / 7.5).xyz * 2. - 1.;
-        vec3 pert = mix(vec3(dn.x, 0., -dn.y) * .8, vec3(0., rnx.y, rnx.x) * 1.7 * tw.x + vec3(rny.x, 0., -rny.y) * tw.y + vec3(rnz.x, rnz.y, 0.) * 1.7 * tw.z, rock) * (.25 + .75 * nearK) * (1. - uSnow * .65); gN = normalize(wn + pert * mix(.75, 1.15, rock));
+        vec3 pert = mix(vec3(dn.x, 0., -dn.y) * .8, vec3(0., rnx.y, rnx.x) * 1.7 * tw.x + vec3(rny.x, 0., -rny.y) * tw.y + vec3(rnz.x, rnz.y, 0.) * 1.7 * tw.z, rock) * mix(.25 + .75 * nearK, .05 + .95 * nearK, rock) * (1. - uSnow * .65); gN = normalize(wn + pert * mix(.75, 1.15, rock));
         if (uForest > .5) { vec3 gc = gd * 1.9 * mix(vec3(.60, .92, .34), vec3(.92, .98, .52), n1) * (.75 + .5 * n2); col = mix(col * 1.55, gc, (1. - rock) * (.35 + .4 * nearK) * (1. - smoothstep(.3, .5, lum))); } col *= mix(1., .7, uWet * (1. - rock * .3)); gRough = mix(1., .52, uWet * (.4 + .6 * n2) );
         float sn = uSnow * smoothstep(.62, .3, slope + (n2 - .5) * .22 - gN.y * .12 + .1); sn *= smoothstep(-.1, .25, n1 * .5 + .35 - (1. - uSnow));
         if (sn > .01) { // neige photographiée : grain, relief du vent, creux bleutés, traces de roues
@@ -174,5 +174,8 @@ export class Terrain {
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nn, 3)); g.setAttribute('aR', new THREE.Float32BufferAttribute(r, 2)); g.setAttribute('aD', new THREE.Float32BufferAttribute(d, 2)); g.setIndex(ix); const me = new THREE.Mesh(g, m); me.receiveShadow = true; me.renderOrder = 1; this.group.add(me); this.roadMeshes.push(me); }
   }
   dispose() { this.group.traverse(o => o.geometry?.dispose()); this.ht.dispose(); this.nt.dispose(); this.mat.dispose(); this.roadMat.dispose(); this.farMat.dispose(); this.un.uPhoto.value?.dispose(); }
+}
+export async function chargerHD(renderer) { // 4K pour le bitume, l'herbe, la roche et la neige
+  for (const t of HD.splice(0)) { try { const r = await fetch('assets/tex/hd/' + t.nom); if (!r.ok) continue; const b = await createImageBitmap(await r.blob(), { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); t.dispose(); t.image = b; t.source.data = b; t.flipY = false; t.needsUpdate = true; renderer.initTexture(t); await new Promise(r => setTimeout(r, 220)); } catch (e) { console.warn('hd', t.nom, e.message); } }
 }
 export const loadTextures = (l) => ({ asphaltD: tex(l, 'assets/tex/asphalt_02_d.webp', 1), asphaltN: tex(l, 'assets/tex/asphalt_02_n.webp'), grassD: tex(l, 'assets/tex/sparse_grass_d.webp', 1), grassN: tex(l, 'assets/tex/sparse_grass_n.webp'), rockD: tex(l, 'assets/tex/cliff_side_d.webp', 1), rockN: tex(l, 'assets/tex/cliff_side_n.webp'), snowD: tex(l, 'assets/tex/snow_02_d.webp', 1), snowN: tex(l, 'assets/tex/snow_02_n.webp'), packD: tex(l, 'assets/tex/snow_01_d.webp', 1), packN: tex(l, 'assets/tex/snow_01_n.webp'), gravelD: tex(l, 'assets/tex/gravel_stones_d.webp', 1) });
