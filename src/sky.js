@@ -1,0 +1,31 @@
+import * as THREE from '../vendor/three.module.js';
+import { U } from './terrain.js';
+// Réglages lumière par ambiance : [soleil, couleur, ciel, environnement, exposition, brouillard (densité, couleur, couleur côté soleil)]
+const LOOK = {
+  eclaircie: { sun: 7.5, col: [1, .78, .54], sky: 1, env: 2.2, exp: 2.35, fog: .000105, fc: [.42, .47, .56], fs: [1.35, .92, .55], az: 2.3 },
+  sec: { sun: 8, col: [1, .83, .64], sky: 1, env: 2, exp: 2.05, fog: .00006, fc: [.45, .52, .64], fs: [1.2, .9, .62], az: 2.3 },
+  averse: { sun: .5, col: [.9, .95, 1], sky: .8, env: 1.7, exp: 1.75, fog: .00062, fc: [.27, .30, .335], fs: [.31, .335, .36], az: 0 },
+  crepuscule: { sun: 3.2, col: [1, .5, .28], sky: .85, env: 1.6, exp: 2.05, fog: .00019, fc: [.27, .24, .33], fs: [1.25, .52, .3], az: 1.2 },
+  nuit: { sun: .55, col: [.55, .68, 1], sky: .07, env: .42, exp: 4.6, fog: .00055, fc: [.013, .017, .027], fs: [.03, .035, .05], az: 4 },
+};
+const GLSL = `uniform sampler2D uSky; uniform float uSkyH, uSkyI, uRot, uClip, uFlashS; uniform vec3 uHor; varying vec3 vD;
+vec3 sky(vec3 d) { float a = atan(d.z, d.x) + uRot, v = acos(clamp(d.y, -1., 1.)) / 3.14159265; vec2 uv = vec2(fract(a / 6.2831853 + .5), 1. - min(v, .5 + .012) / uSkyH); vec3 e = textureLod(uSky, uv, 0.).rgb; vec3 c = (exp2(e * 8.9098) - 1.) / 8.; c = min(c, vec3(uClip)); c = mix(c, uHor, smoothstep(.004, -.05, d.y)); return c * uSkyI * (1. + uFlashS * (2. + 5. * smoothstep(.9, 0., abs(d.y - .25)))); }`;
+export class Sky {
+  constructor(renderer, scene) {
+    this.r = renderer; this.scene = scene; this.u = { uSky: { value: null }, uSkyH: { value: .53 }, uSkyI: { value: 1 }, uRot: { value: 0 }, uClip: { value: 60 }, uHor: { value: new THREE.Color() }, uFlashS: U.uFlash };
+    const g = new THREE.SphereGeometry(1, 48, 32), m = new THREE.ShaderMaterial({ uniforms: this.u, side: THREE.BackSide, depthWrite: false, depthTest: false, vertexShader: 'varying vec3 vD; void main() { vD = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position * 100., 1.); gl_Position = p; }', fragmentShader: GLSL + ' void main() { vec3 d = normalize(vD); gl_FragColor = vec4(sky(d), 1.); }' });
+    this.dome = new THREE.Mesh(g, m); this.dome.frustumCulled = false; this.dome.renderOrder = -10; scene.add(this.dome);
+    this.sun = new THREE.DirectionalLight(0xffffff, 1); this.sun.castShadow = true; const s = this.sun.shadow; s.mapSize.set(2048, 2048); s.bias = -.0004; s.normalBias = .035; const c = s.camera; c.left = c.bottom = -46; c.right = c.top = 46; c.near = 1; c.far = 320; scene.add(this.sun, this.sun.target);
+    this.pm = new THREE.PMREMGenerator(renderer); this.cache = {}; this.dir = new THREE.Vector3();
+  }
+  async set(id, wx, winter, az) {
+    this.info ||= await (await fetch('assets/sky/sky.json')).json(); const I = this.info[wx.sky], L = this.look = { ...LOOK[id], ...(az == null ? {} : { az }) }; const t = this.cache[wx.sky] ||= await new THREE.TextureLoader().loadAsync(`assets/sky/${wx.sky}.webp`); t.colorSpace = THREE.NoColorSpace; t.wrapS = THREE.RepeatWrapping; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter;
+    const u = this.u; u.uSky.value = t; u.uSkyH.value = I.h; u.uSkyI.value = L.sky; u.uClip.value = id === 'nuit' ? 9 : 26;
+    const a0 = Math.atan2(I.sun[2], I.sun[0]); u.uRot.value = a0 - L.az; const hl = Math.hypot(I.sun[0], I.sun[2]); let y = I.sun[1], h = hl; if (id === 'averse') { y = .8; h = .6; } if (id === 'eclaircie' || id === 'sec') { y = id === 'sec' ? .5 : .36; h = .93; } this.dir.set(Math.cos(L.az) * h, y, Math.sin(L.az) * h).normalize();
+    const hc = I.horizon; u.uHor.value.setRGB(hc[0] * .45, hc[1] * .45, hc[2] * .5); this.sun.color.setRGB(...L.col); this.sun.intensity = L.sun * (winter ? .85 : 1); U.uSunDir.value.copy(this.dir); U.uFogCol.value.setRGB(...L.fc); U.uFogSun.value.setRGB(...L.fs); if (winter && id !== 'nuit') U.uFogCol.value.lerp(new THREE.Color(.62, .68, .76), .45);
+    U.uFogD.value = L.fog * (winter && wx.rain ? 2.1 : 1); U.uFogH.value = id === 'averse' ? .0012 : .0028; this.exposure = L.exp * (winter && id !== 'nuit' ? .8 : 1);
+    const sc = new THREE.Scene(); const d = this.dome.clone(); sc.add(d); const f = U.uFlash.value; U.uFlash.value = 0; this.rt?.dispose(); this.rt = this.pm.fromScene(sc, 0, .1, 200); U.uFlash.value = f; this.scene.environment = this.rt.texture; this.scene.environmentIntensity = L.env / L.sky * (id === 'nuit' ? 1 : 1);
+  }
+  follow(p, shadow) { // calage au texel pour éviter le scintillement des ombres
+    const s = this.sun, t = 92 / 2048 * 4; const x = Math.round(p.x / t) * t, z = Math.round(p.z / t) * t; s.target.position.set(x, p.y, z); s.position.set(x, p.y, z).addScaledVector(this.dir, 150); s.castShadow = shadow; }
+}

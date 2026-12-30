@@ -1,0 +1,59 @@
+# Aquaplane
+
+Jeu de conduite réaliste dans le navigateur, écrit en JavaScript avec three.js, sans étape de compilation.
+
+- **Trois routes réelles** reconstruites depuis les données de l'IGN : le col du Galibier, le col de Turini et le circuit de la Sarthe (les Hunaudières se prennent à fond).
+- **Huit voitures** : Porsche 930 Turbo, Porsche 911 Carrera 4S, Toyota AE86, Nissan Skyline GT-R R34, Toyota Supra MK4, Audi R8 V10, Mercedes-AMG GT R, Tesla Roadster.
+- **Été ou hiver**, cinq ambiances : flaques et reflets en espace écran, gouttes sur la carrosserie et le pare-brise, essuie-glaces, projections des roues, neige avec traces de pneus.
+- **Mode chill** sans dégâts, **mode réaliste** avec tôle froissée, moteur et direction touchés.
+- **Multijoueur** jusqu'à 8, de pair à pair, avec un code de salon.
+
+## Lancer le jeu
+
+Il faut Node 20 ou plus récent.
+
+```
+npm start
+```
+
+Puis ouvrir http://localhost:5173. N'importe quel serveur de fichiers statiques convient aussi, dont GitHub Pages.
+
+## Commandes
+
+| Action | Clavier | Manette |
+| --- | --- | --- |
+| Accélérer, freiner | Z S ou flèches | Gâchettes |
+| Tourner | Q D ou flèches | Stick gauche |
+| Frein à main | Espace | A |
+| Caméra | C | Y |
+| Regarder derrière | B | |
+| Replacer la voiture | R | X |
+| Vitesses (boîte manuelle) | A E | LB RB |
+| Phares, carte | L M | |
+| Menu | Échap | Start |
+
+## Organisation
+
+| Dossier | Contenu |
+| --- | --- |
+| `src/` | Le jeu : physique, terrain, voitures, effets, son, réseau, interface |
+| `assets/` | Voitures, cartes, ciels, textures, végétation |
+| `tools/` | Préparation des données (voitures, cartes, ciels, arbres), serveur local, pilote de test |
+| `tests/` | Tests de la physique : `npm test` |
+| `vendor/` | three.js r180 et PeerJS |
+
+Les scripts de préparation attendent les fichiers bruts téléchargés séparément ; ils ne sont pas nécessaires pour jouer.
+
+## Multijoueur et vie privée
+
+Les joueurs sont reliés directement en WebRTC ; seul l'échange initial passe par le serveur public de PeerJS. Chaque joueur peut donc voir l'adresse IP des autres.
+
+## Crédits et licences
+
+- Relief, photographies aériennes, routes et bâtiments : © IGN, Licence Ouverte 2.0.
+- Tracé du circuit : © contributeurs OpenStreetMap, ODbL.
+- Voitures (CC BY 4.0, modèles modifiés : maillages allégés, matériaux refaits) : Porsche 930 par [Karol Miklas](https://sketchfab.com/karolmiklas), Porsche 911 par [JK3Dstudios](https://sketchfab.com/JK3Dstudio), AE86 et Skyline R34 par [Lexyc16](https://sketchfab.com/Lexyc16), Supra par [Willy Decarpentrie](https://sketchfab.com/skudgee), Audi R8 par [IPfuentes](https://sketchfab.com/IPfuentes), AMG GT R par [SimonStrikesBack](https://sketchfab.com/SimonStrikesBack), Tesla Roadster par [metarex.4d](https://sketchfab.com/metarex.4d).
+- Pins : c3posw01, CC BY 4.0. Ciels, sols, sapins, feuillus, rochers : Poly Haven, CC0.
+- three.js et PeerJS : licence MIT.
+
+Projet de fan non commercial, sans lien avec les constructeurs ni avec les organisateurs du circuit. Les noms et logos appartiennent à leurs propriétaires.
