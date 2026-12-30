@@ -4,6 +4,9 @@ Jeu de conduite réaliste dans le navigateur, écrit en JavaScript avec three.js
 
 - **Trois routes réelles** reconstruites depuis les données de l'IGN : le col du Galibier, le col de Turini et le circuit de la Sarthe (les Hunaudières se prennent à fond).
 - **Dix voitures** : Porsche 930 Turbo, Porsche 911 Carrera 4S, Toyota AE86, Nissan Skyline GT-R R34, Toyota Supra MK4, Audi R8 V10, Mercedes-AMG GT R, Tesla Roadster, Mazda MX-5 Miata et une Citroën Ami turbo parfaitement déraisonnable. Mode Sport sur les plus récentes.
+- **Moteurs recomposés à partir de vraies détonations** : six à plat, V8, V10, six et quatre cylindres, bicylindre ; turbo, décharge et pétarades. Flaques, pluie, pneus, gravier et tôle sont de vrais enregistrements.
+- **Étincelles** le long des glissières, des murets et des autres voitures.
+- **Montagnes sur 40 km** : relief IGN à 20 m et photo aérienne, avec la même matière que le terrain proche.
 - **Vue intérieure dans chaque voiture** : volant qui tourne, compteurs et écrans en direct, tête libre à la souris. Les habitacles de la 930, de l'AE86, de la R34 et de la R8 sont modélisés dans Blender (`tools/habitacles.py`).
 - **Été ou hiver, jour, crépuscule ou nuit, sec, après la pluie, averse ou orage** : l'heure et la météo se choisissent séparément. Avec flaques et reflets en espace écran, gouttes sur la carrosserie et le pare-brise, essuie-glaces, projections des roues, neige avec congères, ornières et traces de pneus.
 - **Mode chill** sans dégâts, **mode réaliste** avec tôle froissée, moteur et direction touchés.
@@ -65,6 +68,7 @@ Les joueurs sont reliés directement en WebRTC ; seul l'échange initial passe p
 - Tracé du circuit : © contributeurs OpenStreetMap, ODbL.
 - Voitures (CC BY 4.0, modèles modifiés : maillages allégés, matériaux refaits) : Porsche 930 par [Karol Miklas](https://sketchfab.com/karolmiklas), Porsche 911 par [JK3Dstudios](https://sketchfab.com/JK3Dstudio), AE86 et Skyline R34 par [Lexyc16](https://sketchfab.com/Lexyc16), Supra par [Willy Decarpentrie](https://sketchfab.com/skudgee), Audi R8 par [IPfuentes](https://sketchfab.com/IPfuentes), AMG GT R par [SimonStrikesBack](https://sketchfab.com/SimonStrikesBack), Tesla Roadster par [metarex.4d](https://sketchfab.com/metarex.4d), Mazda MX-5 Miata par [BlackSnow02](https://sketchfab.com/BlackSnow02), Citroën Ami vraisemblablement par [niev](https://sketchfab.com/niev) (à confirmer).
 - Chênes et hêtres : [Nicholas01](https://sketchfab.com/Nicholas01), CC BY 4.0. Ciels, sols, neige, sapins, pins, rochers, falaises scannées et matières des bâtiments : Poly Haven, CC0.
+- Bruitages et détonations d'échappement : [BigSoundBank](https://bigsoundbank.com), Joseph Sardin, CC0. Les moteurs sont recomposés cylindre par cylindre par `src/moteur.js`, dans l'ordre d'allumage de chaque voiture.
 - three.js et PeerJS : licence MIT.
 
 Projet de fan non commercial, sans lien avec les constructeurs ni avec les organisateurs du circuit. Les noms et logos appartiennent à leurs propriétaires.
