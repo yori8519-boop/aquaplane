@@ -4,6 +4,7 @@ Jeu de conduite réaliste dans le navigateur, écrit en JavaScript avec three.js
 
 - **Trois routes réelles** reconstruites depuis les données de l'IGN : le col du Galibier, le col de Turini et le circuit de la Sarthe (les Hunaudières se prennent à fond).
 - **Dix voitures** : Porsche 930 Turbo, Porsche 911 Carrera 4S, Toyota AE86, Nissan Skyline GT-R R34, Toyota Supra MK4, Audi R8 V10, Mercedes-AMG GT R, Tesla Roadster, Mazda MX-5 Miata et une Citroën Ami turbo parfaitement déraisonnable. Mode Sport sur les plus récentes.
+- **Vue intérieure dans chaque voiture** : volant qui tourne, compteurs et écrans en direct, tête libre à la souris. Les habitacles de la 930, de l'AE86, de la R34 et de la R8 sont modélisés dans Blender (`tools/habitacles.py`).
 - **Été ou hiver, jour, crépuscule ou nuit, sec, après la pluie, averse ou orage** : l'heure et la météo se choisissent séparément. Avec flaques et reflets en espace écran, gouttes sur la carrosserie et le pare-brise, essuie-glaces, projections des roues, neige avec congères, ornières et traces de pneus.
 - **Mode chill** sans dégâts, **mode réaliste** avec tôle froissée, moteur et direction touchés.
 - **Multijoueur** jusqu'à 5, de pair à pair, avec un code de salon : on peut se pousser, klaxonner et se rejoindre.
