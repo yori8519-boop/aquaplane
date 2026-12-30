@@ -28,7 +28,13 @@ export class GameMap {
     const m = new GameMap(), D = `assets/maps/${id}/`; m.id = id; m.dir = D; let k = 0; const G = async (f, how) => { const r = await fetch(D + f); if (!r.ok) throw Error(f + ' ' + r.status); const v = await how(r); progress(++k / 6); return v; };
     const J = m.info = await (await fetch(D + 'map.json')).json(); Object.assign(m, { N: J.N, S: J.S, cell: J.S / J.N, hw: J.hw, loop: J.loop, n: J.n });
     const [h, fh, rd, tr, ba] = await Promise.all([G('h.bin', inflate), G('fh.bin', inflate), G('road.bin', r => r.arrayBuffer()), G('trees.bin', inflate), G('bat.json', r => r.json())]);
-    m.H = unpack(h, J.N, 0, J.q); m.FH = unpack(fh, J.fN, J.fbase, J.fq); m.road = new Float32Array(rd); m.trees = new Uint16Array(tr.buffer, 0, tr.byteLength >> 1); m.buildings = ba; m.index(); return m;
+    m.H = unpack(h, J.N, 0, J.q); m.FH = unpack(fh, J.fN, J.fbase, J.fq); m.road = new Float32Array(rd); m.trees = new Uint16Array(tr.buffer, 0, tr.byteLength >> 1); m.buildings = ba; m.index(); m.relief(); return m;
+  }
+  // Relief fin : ravines et bosses de 4 à 20 m que le relevé IGN ne contient pas, sur les pentes et loin de la route
+  relief() {
+    const A = { galibier: 2.6, turini: 1.1 }[this.id]; if (!A) return; const { N, S, H, cell, road: R, n, hw } = this, D = new Float32Array(N * N).fill(1), r0 = hw + 7, r1 = hw + 32, r = Math.ceil(r1 / cell);
+    for (let i = 0; i < n; i += 2) { const u = (R[i * 4] + S / 2) / cell - .5, v = (R[i * 4 + 2] + S / 2) / cell - .5; for (let y = Math.max(0, Math.round(v) - r); y <= Math.min(N - 1, Math.round(v) + r); y++) for (let x = Math.max(0, Math.round(u) - r); x <= Math.min(N - 1, Math.round(u) + r); x++) { const d = (Math.hypot(x - u, y - v) * cell - r0) / (r1 - r0); if (d < D[y * N + x]) D[y * N + x] = Math.max(0, d); } }
+    const h0 = Float32Array.from(H); for (let y = 2; y < N - 2; y++) for (let x = 2; x < N - 2; x++) { const k = y * N + x, m = D[k]; if (!m) continue; const gx = (h0[k + 2] - h0[k - 2]) / cell / 4, gz = (h0[k + 2 * N] - h0[k - 2 * N]) / cell / 4, sl = Math.hypot(gx, gz), w = ss(.12, .75, sl); if (w < .01) continue; const X = x * cell, Z = y * cell, a = noise(X / 210, Z / 210), b = noise(X / 83 + a * .12, Z / 83); H[k] += A * w * m * ((Math.abs(a * 2 - 1) * -1.1 + .35) + (b - .5) * .85); }
   }
   index() {
     const { n, road: R } = this; this.gs = 16; this.gn = Math.ceil(this.S / this.gs); this.grid = new Map();
