@@ -15,12 +15,19 @@ export const CARS = {
 export const MAPS = {
   galibier: { num: 'D 902', go: 'Direction le sommet du Galibier', name: 'Col du Galibier', where: 'Savoie, 2 642 m', km: '10,9 km', start: 'Plan Lachat', end: 'Versant sud', note: 'Haute montagne, lacets à flanc', night: 0 },
   turini: { num: 'M 70', go: "Direction l'Authion par le col de Turini", name: 'Col de Turini', where: 'Alpes-Maritimes, 1 604 m', km: '14 km', start: 'La Bollène', end: "L'Authion", note: 'Lacets serrés en pleine forêt', night: 1 },
-  sarthe: { num: 'D 338', name: 'Circuit de la Sarthe', where: 'Le Mans', km: '13,6 km', start: 'Ligne des stands', end: 'Tour complet', note: 'Hunaudières à fond, 400 km/h', loop: true },
+  sarthe: { num: 'D 338', go: 'La piste est à vous', name: 'Circuit de la Sarthe', where: 'Le Mans', km: '13,6 km', start: 'Ligne des stands', end: 'Tour complet', note: 'Hunaudières à fond, 400 km/h', loop: true },
 };
+// L'heure et la météo se choisissent séparément : un crépuscule peut être parfaitement sec.
+export const TIMES = { jour: 'Jour', soir: 'Crépuscule', nuit: 'Nuit' };
 export const WEATHERS = {
-  eclaircie: { name: 'Après la pluie', sky: 'wasteland_clouds', rain: 0, wet: .8, puddle: .85 },
-  averse: { name: 'Averse', sky: 'overcast_soil', rain: 1, wet: 1, puddle: 1 },
-  crepuscule: { name: 'Crépuscule', sky: 'belfast_sunset', rain: .25, wet: .9, puddle: .8 },
-  nuit: { name: "Nuit d'orage", sky: 'kloppenheim_02', rain: 1, wet: 1, puddle: 1, storm: true },
-  sec: { name: 'Sec', sky: 'wasteland_clouds', rain: 0, wet: 0, puddle: 0 },
+  sec: { name: 'Sec', win: 'Grand beau', rain: 0, wet: 0, puddle: 0 },
+  humide: { name: 'Après la pluie', win: null, rain: 0, wet: .75, puddle: .62 },
+  averse: { name: 'Averse', win: 'Chute de neige', rain: 1, wet: 1, puddle: .85 },
+  orage: { name: 'Orage', win: 'Tempête', rain: 1, wet: 1, puddle: .95, storm: true },
 };
+export function conditions({ tod, wx, winter }) {
+  const w = { ...WEATHERS[wx] }, rain = w.rain > 0; if (winter) { w.wet = w.puddle = 0; if (rain) w.rain = wx === 'orage' ? 1 : .8; }
+  w.look = tod === 'nuit' ? (rain ? 'nuit' : 'nuitclaire') : tod === 'soir' ? (rain ? 'soirpluie' : 'crepuscule') : rain ? 'averse' : wx === 'humide' && !winter ? 'eclaircie' : 'sec';
+  w.sky = { nuit: 'overcast_soil', nuitclaire: 'kloppenheim_02', soirpluie: 'overcast_soil', crepuscule: 'belfast_sunset', averse: 'overcast_soil', eclaircie: 'wasteland_clouds', sec: 'wasteland_clouds' }[w.look];
+  w.night = tod === 'nuit'; w.dusk = tod === 'soir'; w.grey = w.look === 'averse' || w.look === 'soirpluie'; return w;
+}

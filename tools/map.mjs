@@ -49,7 +49,7 @@ if(K=='galibier'){const sy=Math.round((Y0+S-6447000)/S*PN);const st=(a,b)=>{cons
  const planes=await Promise.all([0,1,2,3].map(c=>{const p=Buffer.alloc(PN*PN);for(let i=0;i<PN*PN;i++)p[i]=pre[i*4+c];return sharp(p,{raw:{width:PN,height:PN,channels:1}}).blur(9/pm/2).extractChannel(0).raw().toBuffer()}));
  for(let i=0;i<PN*PN;i++){const y=i/PN|0,x=i%PN,k=(y>>1)*N+(x>>1),w=1-ss(hw+3.5,hw+7,dist[k]);if(w>0&&planes[3][i]>2){const a=255/planes[3][i];for(let c=0;c<3;c++)O[i*3+c]=O[i*3+c]*(1-w)+Math.min(255,planes[c][i]*a)*w}}}
 const grade=(A,f)=>{const m=[0,0,0];for(let i=0;i<A.length;i+=3)for(let k=0;k<3;k++)m[k]+=A[i+k];const L=(m[0]+m[1]+m[2])/A.length;const b=Buffer.alloc(A.length);for(let i=0;i<A.length;i+=3){const l=(A[i]*.3+A[i+1]*.59+A[i+2]*.11);for(let k=0;k<3;k++)b[i+k]=Math.max(0,Math.min(255,(l+(A[i+k]-l)*1.35-L)*1.12+L*.93))}return b};
-const G=grade(O);await sharp(G,{raw:{width:PN,height:PN,channels:3}}).webp({quality:78}).toFile(OUT+'photo.webp');await sharp(G,{raw:{width:PN,height:PN,channels:3}}).resize(512).jpeg({quality:80}).toFile(OUT+'mini.jpg');
+const G=grade(O);await sharp(G,{raw:{width:PN,height:PN,channels:3}}).webp({quality:78}).toFile(OUT+'photo.webp');
 await sharp(grade(Float32Array.from(FO)),{raw:{width:2048,height:2048,channels:3}}).webp({quality:74}).toFile(OUT+'far.webp');
 // --- bâtiments
 const blk=new Uint8Array(N*N);let nb=0;const bo=[];if(bat){let j=null;try{j=JSON.parse(bat)}catch{}for(const f of j?.features||[]){const g=f.geometry;for(const po of(g.type=='MultiPolygon'?g.coordinates:[g.coordinates])){let r=po[0].slice(0,-1).map(p=>[p[0],p[1]]);const c=r.reduce((a,p)=>[a[0]+p[0]/r.length,a[1]+p[1]/r.length],[0,0]);const u=Math.floor((c[0]-X0)/cell),v=Math.floor((Y0+S-c[1])/cell);if(u<4||v<4||u>N-5||v>N-5)continue;

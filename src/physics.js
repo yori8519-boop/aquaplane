@@ -13,6 +13,8 @@ const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
 const mix = (a, b, t) => a + (b - a) * t;
 
 // Courbe de pneu : linéaire, pic à rho = 1, puis perte d'adhérence progressive.
+const PEAK = .13; // angle de dérive au pic d'adhérence (rad)
+const ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const CS = 1.4, BS = Math.tan(Math.PI / 2 / CS);
 const grip = r => Math.sin(CS * Math.atan(BS * r));
 
@@ -21,7 +23,7 @@ export class Vehicle {
     this.spec = spec;
     this.pos = [0, 0, 0]; this.q = [0, 0, 0, 1]; this.v = [0, 0, 0]; this.w = [0, 0, 0];
     this.input = { throttle: 0, brake: 0, steer: 0, hand: 0 };
-    this.assist = { abs: true, tc: .6, esc: .5 };
+    this.assist = { abs: true, slip: .1, esc: .6, mu: 1.05 };
     this.gear = 1; this.rpm = spec.idle; this.shiftT = 0; this.auto = true; this.steer = 0;
     this.damage = { total: 0, engine: 0, steer: 0, hits: [] };
     this.m = spec.mass; const m = spec.mass, L = 4.4, W = 1.8, H = 1.25;
@@ -64,13 +66,13 @@ export class Vehicle {
     return 1 / this.m + t[0] * t[0] / this.I[0] + t[1] * t[1] / this.I[1] + t[2] * t[2] / this.I[2];
   }
   // Contact ponctuel (point monde, normale sortante, enfoncement). Renvoie la vitesse d'impact.
-  contact(p, n, depth, { e = .15, mu = .35, va = null, push = .6 } = {}) {
+  contact(p, n, depth, { e = .15, mu = .35, va = null, push = .6, im = 0 } = {}) {
     const r = [p[0] - this.pos[0], p[1] - this.pos[1], p[2] - this.pos[2]], v = this.velAt(...r);
     if (va) { v[0] -= va[0]; v[1] -= va[1]; v[2] -= va[2]; }
     const vn = v[0] * n[0] + v[1] * n[1] + v[2] * n[2];
     for (let i = 0; i < 3; i++) this.pos[i] += n[i] * depth * push;
     if (vn >= 0) return 0;
-    const j = -(1 + e) * vn / this.invMassAt(...r, ...n); const t = [v[0] - vn * n[0], v[1] - vn * n[1], v[2] - vn * n[2]], tl = Math.hypot(...t) || 1;
+    const j = -(1 + e) * vn / (this.invMassAt(...r, ...n) + im); const t = [v[0] - vn * n[0], v[1] - vn * n[1], v[2] - vn * n[2]], tl = Math.hypot(...t) || 1;
     const jt = Math.min(mu * j, tl / this.invMassAt(...r, t[0] / tl, t[1] / tl, t[2] / tl)) / tl;
     this.impulse(...r, n[0] * j - t[0] * jt, n[1] * j - t[1] * jt, n[2] * j - t[2] * jt);
     return -vn;
@@ -88,10 +90,14 @@ export class Vehicle {
   }
   sub(dt, surface) {
     const s = this.spec, I = this.input, q = this.q, f = this.fwd, vf = this.v[0] * f[0] + this.v[1] * f[1] + this.v[2] * f[2], sp = Math.abs(vf);
-    // direction : angle réduit avec la vitesse, vitesse de volant limitée
-    const max = mix(s.lock, .045, clamp(Math.pow(sp / 62, .62), 0, 1)); const dr = Math.atan2(V.inv(q, ...this.v)[0], Math.max(sp, 4));
-    let target = I.steer * max; if (sp > 6) target += clamp(dr * this.assist.esc * .7, -.35, .35);
-    target = clamp(target, -s.lock, s.lock) + this.damage.steer; this.steer += clamp(target - this.steer, -dt * 2.6, dt * 2.6);
+    // Direction. À l'arrêt et au pas : braquage mécanique complet. En roulant : volant à fond = angle qui donne
+    // le maximum d'adhérence aux pneus avant, mesuré depuis leur trajectoire réelle. Ni volant mou, ni pneus qui raclent.
+    const lv = V.inv(q, ...this.v), yaw = V.inv(q, ...this.w)[1], fw = this.wheels[0], rw = this.wheels[2], den = Math.max(sp, 3), as = this.assist, moving = vf > 0 ? 1 : 0;
+    const bf = Math.atan2(lv[0] + yaw * fw.z, den) * moving, br0 = Math.atan2(lv[0] + yaw * rw.z, den) * moving, beta = Math.atan2(lv[0], den) * moving; this.beta = beta;
+    const soft = fw.surf?.soft || 1, peak = PEAK * soft * 1.05, u = I.steer, au = Math.abs(u), k = ss(3, 11, sp) * moving, slip = ss(.05, .16, Math.abs(br0));
+    this.free = I.hand > .1 ? .9 : Math.max(0, (this.free || 0) - dt); const esc = as.esc * (this.free > 0 ? .2 : 1);
+    const grp = u * peak + bf * mix(.25 + .7 * slip * (.35 + .65 * as.esc), 1, au); let target = mix(u * s.lock, grp, k);
+    target = clamp(target, -s.lock, s.lock) + this.damage.steer; const rate = 5.5 * dt; this.steer += clamp(target - this.steer, -rate, rate);
     const wb = this.wheels[0].z - this.wheels[2].z;
     // moteur et boîte
     const drv = this.wheels.filter(w => w.front ? s.split > 0 : s.split < 1); const om = drv.reduce((a, w) => a + w.om * (drv.length === 4 ? (w.front ? s.split : 1 - s.split) : 1) / 2, 0);
@@ -100,10 +106,12 @@ export class Vehicle {
     this.rpm += (rpm - this.rpm) * Math.min(1, dt * (s.ev ? 40 : 14));
     let T = 0; const er = Math.max(this.rpm * .3 + rpm * .7, 1); if (G) { T = this.torque(er) * thr * (1 - this.damage.engine * .75); if (!s.ev) T -= (1 - thr) * s.nm * .11 * clamp(wr / s.red * 1.6, 0, 1); else T -= (1 - thr) * Math.min(s.nm * .12, sp * 40) * (sp > 1 ? 1 : 0); }
     if (wr > s.red * 1.03) T = Math.min(T, -s.nm * .15);
-    // antipatinage
-    let sl = 0; for (const w of drv) sl = Math.max(sl, w.front || !this.input.hand ? Math.max(0, w.kap) / (w.surf?.soft || 1) : 0); if (this.assist.tc > 0 && T > 0) T *= 1 - this.assist.tc * clamp((sl - .06) / .11, 0, .97);
+    // antipatinage : le couple est borné par ce que les pneus moteurs peuvent réellement passer au sol
+    let sl = 0, cap = 1e9; for (const w of drv) if (w.front || !I.hand) sl = Math.max(sl, Math.abs(w.kap) / (w.surf?.soft || 1));
+    if (T > 0) { for (const fr of [true, false]) { const share = fr ? s.split : 1 - s.split; if (share <= 0) continue; let c = 0; for (const w of drv) if (w.front === fr) { const b = Math.min(.92, Math.abs(w.alp) / (PEAK * (w.surf?.soft || 1))); c += (w.D || w.load * 9.81 * s.mu * .6) * Math.sqrt(1 - b * b) * w.r; } cap = Math.min(cap, c / share); }
+      cap *= 1.04 - .95 * clamp((sl - as.slip * .55) / as.slip, 0, 1); T = Math.min(T, Math.max(cap / Math.abs(G * s.eff), s.nm * .03)); }
     const axT = T * G * s.eff;
-    if (this.auto && this.shiftT <= 0) this.autoShift(wr, vf, sl);
+    if (this.auto && this.shiftT <= 0) this.autoShift(wr, vf, 0);
     // forces sur chaque roue
     let F = [0, -9.81 * this.m, 0], M = [0, 0, 0]; const up = V.rot(q, 0, 1, 0), lf = V.rot(q, 1, 0, 0); this.ground = 0;
     for (const w of this.wheels) {
@@ -122,24 +130,26 @@ export class Vehicle {
       const sx = n[1] * fz - n[2] * fy, sy = n[2] * fx - n[0] * fz, sz = n[0] * fy - n[1] * fx; // gauche
       const vl = vc[0] * fx + vc[1] * fy + vc[2] * fz, vs = vc[0] * sx + vc[1] * sy + vc[2] * sz, av = Math.abs(vl);
       // aquaplanage : au-delà d'une vitesse critique, l'eau porte le pneu
-      const aq = g.water > 0 ? clamp((av - 20) / 26, 0, 1) * g.water * .62 : 0;
-      const loadS = 1 - .12 * clamp(Fz / w.load - 1, -1, 1.6), mu = s.mu * g.mu * loadS * (1 - aq); w.aq = aq;
-      const kp = .095 * g.soft, ap = .135 * g.soft, dv = Math.max(av, 3.2); const kap = (w.om * w.r - vl) / dv, alp = Math.atan2(vs, Math.max(av, 1.2)); w.kap = kap; w.alp = alp;
-      const a = kap / kp, b = -alp / ap, rho = Math.hypot(a, b); w.slip = rho; const D = mu * Fz; let Fl = 0, Fs = 0; if (rho > 1e-4) { const m = D * grip(rho) / rho; Fl = m * a; Fs = m * b; }
+      const aq = g.water > 0 ? clamp((av - 28) / 40, 0, 1) * g.water * .28 : 0;
+      const loadS = 1 - .12 * clamp(Fz / w.load - 1, -1, 1.6), mu = s.mu * g.mu * loadS * (1 - aq) * as.mu * (w.front ? 1 : 1.07); w.aq = aq;
+      const kp = .095 * g.soft, ap = PEAK * g.soft, dv = Math.max(av, 3.2); const kap = (w.om * w.r - vl) / dv, alp = Math.atan2(vs, Math.max(av, 1.2)); w.kap = kap; w.alp = alp;
+      const a = kap / kp, b = -alp / ap, rho = Math.hypot(a, b); w.slip = rho; const D = mu * Fz; w.D = D; let Fl = 0, Fs = 0; if (rho > 1e-4) { const m = D * grip(rho) / rho; Fl = m * a; Fs = m * b; }
       const lim = this.m * .25 * Math.abs(vs) / dt * .45; Fs = clamp(Fs, -lim, lim);
       if (av < .6 && I.brake > .05 || (av < .4 && thr < .02)) { const li = this.m * .25 * av / dt * .4; Fl = clamp(-Math.sign(vl) * Math.min(li, D * .9), -D, D); }
       w.slide = w.ground ? Math.hypot(w.om * w.r - vl, vs) * clamp(rho - .85, 0, 1) : 0; w.vl = vl; w.vs = vs;
       // couple sur la roue
       let Td = 0; if (w.front ? s.split > 0 : s.split < 1) { Td = axT * (w.front ? s.split : 1 - s.split) / 2; const lk = s.lsd * this.m * .16; Td += clamp((o.om - w.om) * lk, -this.m * .5, this.m * .5); }
       const cap = Math.sign(w.om) || 1; let Tb = I.brake * s.brake * (w.front ? .62 : .38) * this.m * 9.81 * w.r / 2 * 1.35; if (this.assist.abs && av > 3 && kap < -.13) Tb *= clamp(1 - (-kap - .13) * 9, .08, 1);
-      if (!w.front && I.hand) Tb += I.hand * this.m * 9.81 * w.r * .55; // ESC : freine la roue utile en survirage
-      if (this.assist.esc > .6 && w.front && Math.abs(dr) > .12 && sp > 10 && (dr > 0) === (w.x < 0)) Tb += this.m * 1.1 * clamp(Math.abs(dr) - .12, 0, .3) * 6;
+      if (!w.front && I.hand) Tb += I.hand * this.m * 9.81 * w.r * .55;
       const roll = (g.roll + .000004 * av * av) * Fz * w.r; const K = D * BS * CS / kp / dv * w.r * w.r / w.I * (rho > 1 ? .2 : 1);
       let no = w.om + dt * (Td - Fl * w.r) / w.I / (1 + dt * K); const br = (Tb + roll) / w.I * dt; no = Math.abs(no) < br && Tb > 1 ? 0 : no - Math.sign(no) * Math.min(Math.abs(no), br * (Tb > 1 ? 1 : .0)); w.om = no; w.spin += no * dt;
       const Frr = -Math.sign(vl) * Math.min(Math.abs(vl) * this.m * .25 / dt, (g.roll + .000004 * av * av) * Fz + (g.water > 0 ? g.water * av * av * .22 : 0));
       const FX = n[0] * Fz + fx * (Fl + Frr) + sx * Fs, FY = n[1] * Fz + fy * (Fl + Frr) + sy * Fs, FZ = n[2] * Fz + fz * (Fl + Frr) + sz * Fs;
       F[0] += FX; F[1] += FY; F[2] += FZ; const ry = cr[1] * .92; M[0] += ry * FZ - cr[2] * FY; M[1] += cr[2] * FX - cr[0] * FZ; M[2] += cr[0] * FY - ry * FX;
     }
+    // maintien de trajectoire : ramène le lacet vers celui demandé au volant, dans la limite de l'adhérence disponible
+    if (this.ground > 2 && sp > 5 && vf > 0) { const mu = this.wheels.reduce((a, w) => a + (w.D || 0), 0) / (this.m * 9.81), lim = mu * 9.81 / sp, wt = clamp(vf * Math.tan(this.steer) / wb, -lim, lim); let e = yaw - wt; if (yaw * wt > 0 && Math.abs(yaw) < Math.abs(wt)) e *= .35;
+      const over = Math.sign(beta) * Math.max(0, Math.abs(beta) - (as.esc > .6 ? .07 : .16)); const t = clamp(-e * 5 + over * 26, -9, 9) * esc * this.I[1], mx = mu * this.m * 9.81 * wb * .32, Y = clamp(t, -mx, mx) * ss(5, 11, sp); M[0] += up[0] * Y; M[1] += up[1] * Y; M[2] += up[2] * Y; }
     // aérodynamique
     const v = this.speed, dq = .6 * v * s.cda; F[0] -= this.v[0] * dq; F[1] -= this.v[1] * dq; F[2] -= this.v[2] * dq; const df = .6 * s.cla * vf * vf; F[0] -= up[0] * df; F[1] -= up[1] * df; F[2] -= up[2] * df;
     { const a = V.rot(q, 0, 0, -.12); M[0] += -(a[1] * up[2] - a[2] * up[1]) * df; M[2] += -(a[0] * up[1] - a[1] * up[0]) * df; }

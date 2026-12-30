@@ -4,9 +4,10 @@ Jeu de conduite réaliste dans le navigateur, écrit en JavaScript avec three.js
 
 - **Trois routes réelles** reconstruites depuis les données de l'IGN : le col du Galibier, le col de Turini et le circuit de la Sarthe (les Hunaudières se prennent à fond).
 - **Huit voitures** : Porsche 930 Turbo, Porsche 911 Carrera 4S, Toyota AE86, Nissan Skyline GT-R R34, Toyota Supra MK4, Audi R8 V10, Mercedes-AMG GT R, Tesla Roadster.
-- **Été ou hiver**, cinq ambiances : flaques et reflets en espace écran, gouttes sur la carrosserie et le pare-brise, essuie-glaces, projections des roues, neige avec traces de pneus.
+- **Été ou hiver, jour, crépuscule ou nuit, sec, après la pluie, averse ou orage** : l'heure et la météo se choisissent séparément. Avec flaques et reflets en espace écran, gouttes sur la carrosserie et le pare-brise, essuie-glaces, projections des roues, neige avec congères, ornières et traces de pneus.
 - **Mode chill** sans dégâts, **mode réaliste** avec tôle froissée, moteur et direction touchés.
-- **Multijoueur** jusqu'à 8, de pair à pair, avec un code de salon.
+- **Multijoueur** jusqu'à 5, de pair à pair, avec un code de salon : on peut se pousser, klaxonner et se rejoindre.
+- **Balade libre** par défaut ; le chronomètre s'active dans les réglages.
 
 ## Lancer le jeu
 
@@ -26,7 +27,10 @@ Puis ouvrir http://localhost:5173. N'importe quel serveur de fichiers statiques 
 | Tourner | Q D ou flèches | Stick gauche |
 | Frein à main | Espace | A |
 | Caméra | C | Y |
+| Tourner autour de la voiture | Glisser à la souris, molette | Stick droit |
 | Regarder derrière | B | |
+| Klaxon | H | R3 |
+| Rejoindre un ami | T | |
 | Replacer la voiture | R | X |
 | Vitesses (boîte manuelle) | A E | LB RB |
 | Phares, carte | L M | |
@@ -39,7 +43,7 @@ Puis ouvrir http://localhost:5173. N'importe quel serveur de fichiers statiques 
 | `src/` | Le jeu : physique, terrain, voitures, effets, son, réseau, interface |
 | `assets/` | Voitures, cartes, ciels, textures, végétation |
 | `tools/` | Préparation des données (voitures, cartes, ciels, arbres), serveur local, pilote de test |
-| `tests/` | Tests de la physique : `npm test` |
+| `tests/` | Tests de la physique : `npm test` ; banc de mesure de la conduite : `node tools/conduite.mjs` |
 | `vendor/` | three.js r180 et PeerJS |
 
 Les scripts de préparation attendent les fichiers bruts téléchargés séparément ; ils ne sont pas nécessaires pour jouer.
@@ -53,7 +57,7 @@ Les joueurs sont reliés directement en WebRTC ; seul l'échange initial passe p
 - Relief, photographies aériennes, routes et bâtiments : © IGN, Licence Ouverte 2.0.
 - Tracé du circuit : © contributeurs OpenStreetMap, ODbL.
 - Voitures (CC BY 4.0, modèles modifiés : maillages allégés, matériaux refaits) : Porsche 930 par [Karol Miklas](https://sketchfab.com/karolmiklas), Porsche 911 par [JK3Dstudios](https://sketchfab.com/JK3Dstudio), AE86 et Skyline R34 par [Lexyc16](https://sketchfab.com/Lexyc16), Supra par [Willy Decarpentrie](https://sketchfab.com/skudgee), Audi R8 par [IPfuentes](https://sketchfab.com/IPfuentes), AMG GT R par [SimonStrikesBack](https://sketchfab.com/SimonStrikesBack), Tesla Roadster par [metarex.4d](https://sketchfab.com/metarex.4d).
-- Pins : c3posw01, CC BY 4.0. Ciels, sols, sapins, feuillus, rochers : Poly Haven, CC0.
+- Pins : c3posw01, CC BY 4.0. Ciels, sols, neige, sapins, feuillus, rochers, falaises scannées et matières des bâtiments : Poly Haven, CC0.
 - three.js et PeerJS : licence MIT.
 
 Projet de fan non commercial, sans lien avec les constructeurs ni avec les organisateurs du circuit. Les noms et logos appartiennent à leurs propriétaires.

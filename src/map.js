@@ -1,4 +1,5 @@
 // Données d'une carte : relief, route, requêtes de surface pour la physique.
+import { GRIP } from './grip.js';
 const inflate = async r => new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
 function unpack(b, n, base, q) {
   const N = n * n, v = new Uint16Array(N), out = new Float32Array(N);
@@ -57,17 +58,17 @@ export class GameMap {
   }
   setConditions(wx, winter) { this.wx = wx; this.winter = winter; }
   roadHeight(L) { const a = Math.abs(L.lat), hw = this.hw; return L.y - L.bank * L.lat - (a > hw ? .42 * Math.min(1, (a - hw) / 2.6) ** 1.6 : 0); }
+  bankAt(s, sd) { return .42 * (.65 + .7 * noise(s / 60, sd * .31 + .5)); } // hauteur de la congère
   surface(x, z, out = {}) {
     const L = this.locate(x, z), hw = this.hw, W = this.wx; out.L = L; let h, nx = 0, nz = 0, ny = 1; const n = out.n || (out.n = [0, 1, 0]);
     if (L && !L.over && Math.abs(L.lat) < hw + 2.6) {
       const a = Math.abs(L.lat); h = this.roadHeight(L); const j = this.wrap(L.i + 1), k = this.wrap(L.i - 1), R = this.road, gr = (R[j * 4 + 1] - R[k * 4 + 1]) / 4, side = -L.bank - (a > hw ? Math.sign(L.lat) * .16 : 0);
       nx = -(gr * L.tx + side * L.tz); nz = -(gr * L.tz - side * L.tx); const l = Math.hypot(nx, 1, nz); n[0] = nx / l; n[1] = 1 / l; n[2] = nz / l; const on = a < hw + .15; out.on = on;
-      const pud = on && W.puddle > 0 && !this.winter ? this.puddleAt(x, z, L.lat) : 0; out.water = pud; h += on ? noise(x / 3.1, z / 3.1) * .008 : noise(x / 2, z / 2) * .05;
-      if (this.winter) { const track = Math.exp(-Math.pow((Math.abs(a - hw * .5) - .75) / .34, 2)); out.mu = on ? .47 + .13 * track : .3; out.soft = on ? 1.5 : 2.2; out.roll = on ? .02 : .09; out.kind = 'neige'; }
-      else { out.mu = on ? 1 - .24 * W.wet - .1 * pud : .62 - .16 * W.wet; out.soft = on ? 1 : 1.8; out.roll = on ? .012 : .05; out.kind = on ? 'route' : 'terre'; }
+      const pud = on && W.puddle > 0 && !this.winter ? this.puddleAt(x, z, L.lat) : 0; out.water = pud; h += on ? noise(x / 3.1, z / 3.1) * .008 : noise(x / 2, z / 2) * .05; const cg = this.winter && !this.loop && a > hw - .2 ? Math.exp(-(((a - hw - .95) / .7) ** 2)) : 0; h += cg * this.bankAt(L.s, Math.sign(L.lat)) * .55;
+      const track = this.winter ? Math.exp(-Math.pow((Math.abs(a - hw * .5) - .75) / .34, 2)) : 0; Object.assign(out, on ? GRIP.road(W.wet, pud, this.winter, track) : GRIP.off(W.wet, this.winter)); out.roll += cg * .22; out.kind = this.winter ? 'neige' : on ? 'route' : 'terre';
     } else {
       h = this.height(x, z); const e = 1.2, dx = (this.height(x + e, z) - this.height(x - e, z)) / 2 / e, dz = (this.height(x, z + e) - this.height(x, z - e)) / 2 / e, l = Math.hypot(dx, 1, dz); n[0] = -dx / l; n[1] = 1 / l; n[2] = -dz / l; h += (noise(x / 2, z / 2) - .5) * .09;
-      out.on = false; out.water = 0; out.mu = this.winter ? .25 : .56 - .18 * W.wet; out.soft = 2.4; out.roll = this.winter ? .14 : .085; out.kind = this.winter ? 'neige' : 'herbe';
+      out.on = false; Object.assign(out, GRIP.off(W.wet, this.winter)); out.kind = this.winter ? 'neige' : 'herbe';
     }
     out.h = h; return out;
   }
