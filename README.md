@@ -6,6 +6,7 @@ Jeu de conduite réaliste dans le navigateur, écrit en JavaScript avec three.js
 - **Dix voitures** : Porsche 930 Turbo, Porsche 911 Carrera 4S, Toyota AE86, Nissan Skyline GT-R R34, Toyota Supra MK4, Audi R8 V10, Mercedes-AMG GT R, Tesla Roadster, Mazda MX-5 Miata et une Citroën Ami turbo parfaitement déraisonnable. Mode Sport sur les plus récentes.
 - **Moteurs recomposés à partir de vraies détonations** : six à plat, V8, V10, six et quatre cylindres, bicylindre ; turbo, décharge et pétarades. Flaques, pluie, pneus, gravier et tôle sont de vrais enregistrements.
 - **Étincelles** le long des glissières, des murets et des autres voitures.
+- **Citroën Ami lance-flammes** : jusqu'à sept mètres de feu aux échappements quand le turbo pousse, visibles aussi par les amis (`src/flammes.js`).
 - **Montagnes sur 40 km** : relief IGN à 20 m et photo aérienne, avec la même matière que le terrain proche.
 - **Vue intérieure dans chaque voiture** : volant qui tourne, compteurs et écrans en direct, tête libre à la souris. Les habitacles de la 930, de l'AE86, de la R34 et de la R8 sont modélisés dans Blender (`tools/habitacles.py`).
 - **Été ou hiver, jour, crépuscule ou nuit, sec, après la pluie, averse ou orage** : l'heure et la météo se choisissent séparément. Avec flaques et reflets en espace écran, gouttes sur la carrosserie et le pare-brise, essuie-glaces, projections des roues, neige avec congères, ornières et traces de pneus.
@@ -16,7 +17,7 @@ Jeu de conduite réaliste dans le navigateur, écrit en JavaScript avec three.js
 
 ## Rendu
 
-Ciels HDRI 4K, textures jusqu'à 4K avec rugosité et occlusion mesurées, ombres douces à pénombre variable (`src/ombres.js`), occlusion ambiante à l'écran et étalonnage par ambiance (`src/post.js`), réflexions planaires des flaques (`src/reflet.js`), diffusion de la lumière sous la neige (`src/terrain.js`).
+Ciels HDRI 4K, textures jusqu'à 4K avec rugosité et occlusion mesurées, ombres douces à pénombre variable (`src/ombres.js`), occlusion ambiante à l'écran, développement photographique AgX, rayons de soleil et étalonnage par ambiance (`src/post.js`), perspective aérienne, brume de vallée et ombres de nuages (`src/terrain.js`), réflexions planaires des flaques (`src/reflet.js`), diffusion de la lumière sous la neige (`src/terrain.js`).
 
 ## Lancer le jeu
 

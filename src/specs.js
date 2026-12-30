@@ -31,6 +31,6 @@ export const WEATHERS = {
 export function conditions({ tod, wx, winter }) {
   const w = { ...WEATHERS[wx] }, rain = w.rain > 0; if (winter) { w.wet = w.puddle = 0; if (rain) w.rain = wx === 'orage' ? 1 : .8; }
   w.look = tod === 'nuit' ? (rain ? 'nuit' : 'nuitclaire') : tod === 'soir' ? (rain ? 'soirpluie' : 'crepuscule') : rain ? 'averse' : wx === 'humide' && !winter ? 'eclaircie' : 'sec';
-  w.sky = { nuit: 'overcast_soil', nuitclaire: 'kloppenheim_02', soirpluie: 'overcast_soil', crepuscule: 'belfast_sunset', averse: 'overcast_soil', eclaircie: 'wasteland_clouds', sec: 'wasteland_clouds' }[w.look];
+  w.sky = { nuit: 'overcast_soil', nuitclaire: 'kloppenheim_02', soirpluie: 'overcast_soil', crepuscule: 'belfast_sunset', averse: 'overcast_soil', eclaircie: 'kloppenheim_03_puresky', sec: 'kloofendal_48d_partly_cloudy_puresky' }[w.look];
   w.night = tod === 'nuit'; w.dusk = tod === 'soir'; w.grey = w.look === 'averse' || w.look === 'soirpluie'; return w;
 }
