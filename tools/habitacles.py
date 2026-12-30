@@ -54,7 +54,7 @@ def dash(C, id):
     grid('casquette', 36, 8, lambda u, v: (h + (a + .012 * v) * math.cos(math.pi * (1.04 - 1.08 * u)) * (1 if id != 'ae86' else 1.02), hy + (b + .006 * v) * abs(math.sin(math.pi * (1.04 - 1.08 * u))) ** (.72 if id in ('p930', 'r34', 'r8') else .38) * (1 if u > .02 and u < .98 else .2), zf - .042 + dz + v * .127), 'cuir' if id == 'r8' else 'plastique', solid=.012, bevel=.003)
     box(h, hy + .005, zf + .02 + dz, a * 1.86, b * 1.55, .02, 'laque', .004, rx=12)
     # cadrans : le jeu y dessine les aiguilles en direct
-    W, H = a * 1.7, b * 1.42; cd = mesh('cadrans', [G(h + W / 2, hy - H / 2, zf - .003 + dz), G(h - W / 2, hy - H / 2, zf - .003 + dz), G(h - W / 2, hy + H / 2, zf + .02 + dz), G(h + W / 2, hy + H / 2, zf + .02 + dz)], [(0, 1, 2, 3)]); uv = cd.data.uv_layers.new(name='UVMap'); 
+    W, H = a * 1.7, b * 1.42; cd = mesh('cadrans', [G(h + W / 2, hy - H / 2, zf - .014 + dz), G(h - W / 2, hy - H / 2, zf - .014 + dz), G(h - W / 2, hy + H / 2, zf - .006 + dz), G(h + W / 2, hy + H / 2, zf - .006 + dz)], [(0, 1, 2, 3)]); uv = cd.data.uv_layers.new(name='UVMap'); 
     for i, q in enumerate([(0, 0), (1, 0), (1, 1), (0, 1)]): uv.data[i].uv = q
     cd.data.materials.append(mat('laque')); cd.name = 'cadrans'
 def aer(x, y, z, w, h, rx=8, rond=False):

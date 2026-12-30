@@ -12,7 +12,7 @@ export function matiere(l, name, o = {}, { bump = 1, body = '', ao = .45 } = {})
   const tn = T('n'), m = propMat({ map: T('d', 1), vertexColors: true, roughness: .88, side: THREE.DoubleSide, ...o }, 'mat-' + name + bump, body), ob = m.onBeforeCompile;
   m.onBeforeCompile = s => { ob(s); s.uniforms.tN = { value: tn }; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D tN; vec3 gT;')
     .replace('#include <map_fragment>', `#include <map_fragment>\n gT = texture2D(tN, vMapUv).xyz; diffuseColor.rgb *= mix(${(1 - ao).toFixed(2)}, 1.12, gT.z);`)
-    .replace('#include <normal_fragment_maps>', `{ vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition); vec2 s0 = dFdx(vMapUv), s1 = dFdy(vMapUv); vec3 a = cross(q1, normal), b = cross(normal, q0), T = a * s0.x + b * s1.x, B = a * s0.y + b * s1.y; float dt = max(dot(T, T), dot(B, B)); vec2 k = (gT.xy * 2. - 1.) * ${bump.toFixed(2)} * (1. - uSnow * .5 * step(.7, vWn.y)); normal = normalize(normal + (T * k.x + B * k.y) * (dt > 0. ? inversesqrt(dt) : 0.)); }`); };
+    .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor *= mix(1., texture2D(map, vMapUv).a * 1.12, .85);').replace('#include <normal_fragment_maps>', `{ vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition); vec2 s0 = dFdx(vMapUv), s1 = dFdy(vMapUv); vec3 a = cross(q1, normal), b = cross(normal, q0), T = a * s0.x + b * s1.x, B = a * s0.y + b * s1.y; float dt = max(dot(T, T), dot(B, B)); vec2 k = (gT.xy * 2. - 1.) * ${bump.toFixed(2)} * (1. - uSnow * .5 * step(.7, vWn.y)); normal = normalize(normal + (T * k.x + B * k.y) * (dt > 0. ? inversesqrt(dt) : 0.)); }`); };
   return m;
 }
 class Geo { // accumulateur de facettes

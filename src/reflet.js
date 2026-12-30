@@ -1,0 +1,17 @@
+// Réflexions planaires : la scène est redessinée depuis une caméra miroir sous le plan de la chaussée.
+import * as THREE from '../vendor/three.module.js';
+import { U } from './terrain.js';
+export class Reflet {
+  constructor() { this.rt = null; this.cam = new THREE.PerspectiveCamera(); this.cam.layers.enable(1); this.n = new THREE.Vector3(0, 1, 0); this.p = new THREE.Vector3(); this.pl = new THREE.Plane(); }
+  taille(w, h) { this.rt?.dispose(); this.rt = new THREE.WebGLRenderTarget(Math.max(2, w >> 1), Math.max(2, h >> 1), { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); U.uPl.value = this.rt.texture; }
+  // plan moyen de la route autour de la voiture, dans le sens du regard
+  plan(g) { const m = g.map, L = g.near; if (!L) return false; const d = new THREE.Vector3(); g.cam.getWorldDirection(d); const s = L.s + (d.x * L.tx + d.z * L.tz > 0 ? 1 : -1) * 5, a = m.at(s - 6), b = m.at(s + 6), P = m.at(s), dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1, gr = dy / l; const n = new THREE.Vector3(-(gr * P.tx - P.bank * P.tz), 1, -(gr * P.tz + P.bank * P.tx)).normalize(); const k = g.camSnapR ? 1 : .35; this.n.lerp(n, k).normalize(); this.p.set(P.x, P.y, P.z); g.camSnapR = false; return true; }
+  rendre(g) {
+    const on = this.actif = g.q > 1 && g.opt.miroir && !g.opt.winter && g.wx.wet > .3 && this.rt && this.plan(g); U.uPlOn.value = on ? 1 : 0; if (!on) return; const r = g.r, src = g.cam, c = this.cam, n = this.n, p = this.p, e = src.position, dist = e.clone().sub(p).dot(n); if (dist < .05) { U.uPlOn.value = 0; return; }
+    const mir = v => v.clone().addScaledVector(n, -2 * v.clone().sub(p).dot(n)), dir = v => v.clone().addScaledVector(n, -2 * v.dot(n)); c.position.copy(mir(e)); const f = new THREE.Vector3(); src.getWorldDirection(f); const up = new THREE.Vector3(0, 1, 0).applyQuaternion(src.quaternion); c.up.copy(dir(up)); c.lookAt(c.position.clone().add(dir(f))); c.near = src.near; c.far = src.far; c.updateMatrixWorld(); c.matrixWorldInverse.copy(c.matrixWorld).invert(); c.projectionMatrix.copy(src.projectionMatrix);
+    U.uPlM.value.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse); U.uPlP.value.set(n.x, n.y, n.z, -n.dot(p));
+    // plan de coupe oblique : rien de ce qui est sous la route n'entre dans le reflet
+    this.pl.setFromNormalAndCoplanarPoint(n, p.clone().addScaledVector(n, -.04)).applyMatrix4(c.matrixWorldInverse); const M = c.projectionMatrix, E = M.elements, w = new THREE.Vector4(this.pl.normal.x, this.pl.normal.y, this.pl.normal.z, this.pl.constant), q = new THREE.Vector4((Math.sign(w.x) + E[8]) / E[0], (Math.sign(w.y) + E[9]) / E[5], -1, (1 + E[10]) / E[14]); w.multiplyScalar(2 / w.dot(q)); E[2] = w.x; E[6] = w.y; E[10] = w.z + 1; E[14] = w.w; c.projectionMatrixInverse.copy(M).invert();
+    const caches = [...g.terrain.roadMeshes, g.flora.grass, g.precip.m, g.ps.m, g.car.shadow, g.car.cab].filter(x => x?.visible); caches.forEach(x => x.visible = false); const cv = g.car.verres.map(v => v.visible); g.car.verres.forEach(v => v.visible = true); const old = r.getRenderTarget(), sh = r.shadowMap.autoUpdate; r.shadowMap.autoUpdate = false; r.setRenderTarget(this.rt); r.clear(); r.render(g.scene, c); r.setRenderTarget(old); r.shadowMap.autoUpdate = sh; caches.forEach(x => x.visible = true); g.car.verres.forEach((v, i) => v.visible = cv[i]);
+  }
+}

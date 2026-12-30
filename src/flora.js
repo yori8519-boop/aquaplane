@@ -1,6 +1,6 @@
 // Décor : arbres réels en imposteurs, herbe, rochers, glissières, balises, bornes, bâtiments.
 import * as THREE from '../vendor/three.module.js';
-import { U, FOG, HEAD, hook } from './terrain.js';
+import { U, FOG, HEAD, SSS, hook } from './terrain.js';
 import { Decor } from './decor.js';
 import { Arbres, TEINTE } from './arbres.js';
 import { noise } from './map.js';
@@ -9,8 +9,8 @@ const SUNFOG = `reflectedLight.directDiffuse *= gSh; reflectedLight.directSpecul
 const FOGOUT = '#include <opaque_fragment>\n gl_FragColor.rgb = fogIt(gl_FragColor.rgb, vW, cameraPosition);';
 // Matériau générique du décor bâti : brouillard, phares, neige sur les faces horizontales
 export function propMat(o, key, body = '') { const m = new THREE.MeshStandardMaterial(o); return hook(m, s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW, vWn;').replace('#include <project_vertex>', `#include <project_vertex>\n vec4 wq = vec4(transformed, 1.); vec3 wnn = objectNormal;\n#ifdef USE_INSTANCING\n wq = instanceMatrix * wq; wnn = mat3(instanceMatrix) * wnn;\n#endif\n vW = (modelMatrix * wq).xyz; vWn = normalize(mat3(modelMatrix) * wnn);`);
-  s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW, vWn; uniform float uSnow, uWet, uTime, uShS; uniform sampler2D uNoise, uShT; ${FOG}${HEAD}`).replace('#include <color_fragment>', `#include <color_fragment>\n float snK = uSnow * smoothstep(.45, .8, vWn.y + texture2D(uNoise, vW.xz / 3.).r * .3 - .1); ${body} diffuseColor.rgb = mix(diffuseColor.rgb * mix(1., .72, uWet), vec3(.8, .85, .93), snK);`)
-    .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor * mix(1., .55, uWet), .8, snK);').replace('#include <lights_fragment_begin>', '#include <lights_fragment_begin>\n { float sh = texture2D(uShT, vW.xz / uShS + .5).b; reflectedLight.directDiffuse *= sh; reflectedLight.directSpecular *= sh; } reflectedLight.directDiffuse += headlight(vW, vWn) * diffuseColor.rgb * .32;').replace('#include <opaque_fragment>', FOGOUT); }, 'prop-' + key); }
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vW, vWn; uniform float uSnow, uWet, uTime, uShS; uniform sampler2D uNoise, uShT; ${FOG}${HEAD}${SSS}`).replace('#include <color_fragment>', `#include <color_fragment>\n float snK = uSnow * smoothstep(.45, .8, vWn.y + texture2D(uNoise, vW.xz / 3.).r * .3 - .1); ${body} diffuseColor.rgb = mix(diffuseColor.rgb * mix(1., .72, uWet), vec3(.8, .85, .93), snK);`)
+    .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor * mix(1., .55, uWet), .8, snK);').replace('#include <lights_fragment_begin>', '#include <lights_fragment_begin>\n { float sh = texture2D(uShT, vW.xz / uShS + .5).b; reflectedLight.directDiffuse *= sh; reflectedLight.directSpecular *= sh; if (snK > .02) reflectedLight.directDiffuse += neigeSSS(normalize(vWn), normalize(cameraPosition - vW), uSunDir, directionalLights[0].color, .4) * diffuseColor.rgb * sh * snK; } reflectedLight.directDiffuse += headlight(vW, vWn) * diffuseColor.rgb * .32;').replace('#include <opaque_fragment>', FOGOUT); }, 'prop-' + key); }
 
 let TREE = []; // [genre, largeur / hauteur], lu dans arbres.json
 export class Flora {

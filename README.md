@@ -11,6 +11,10 @@ Jeu de conduite réaliste dans le navigateur, écrit en JavaScript avec three.js
 - **Bac à sable** (tremplins, cônes, bottes de paille, ballon géant et buts) et **partie de Loup** entre amis.
 - **Balade libre** par défaut ; le chronomètre s'active dans les réglages.
 
+## Rendu
+
+Ciels HDRI 4K, textures jusqu'à 4K avec rugosité et occlusion mesurées, ombres douces à pénombre variable (`src/ombres.js`), occlusion ambiante à l'écran et étalonnage par ambiance (`src/post.js`), réflexions planaires des flaques (`src/reflet.js`), diffusion de la lumière sous la neige (`src/terrain.js`).
+
 ## Lancer le jeu
 
 Il faut Node 20 ou plus récent.

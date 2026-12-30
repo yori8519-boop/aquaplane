@@ -3,10 +3,10 @@ import { U } from './terrain.js';
 // Réglages lumière par ambiance : [soleil, couleur, ciel, environnement, exposition, brouillard (densité, couleur, couleur côté soleil)]
 const LOOK = {
   eclaircie: { sun: 8, col: [1, .82, .6], sky: 1.05, env: 2.4, exp: 1.85, fog: .000105, fc: [.42, .47, .56], fs: [1.35, .92, .55], az: 2.3 },
-  sec: { sun: 9.5, col: [1, .9, .76], sky: 1.1, env: 2.3, exp: 1.62, fog: .00006, fc: [.45, .52, .64], fs: [1.2, .9, .62], az: 2.3 },
-  averse: { sun: .5, col: [.9, .95, 1], sky: .8, env: 1.7, exp: 1.75, fog: .00062, fc: [.27, .30, .335], fs: [.31, .335, .36], az: 0 },
+  sec: { sun: 9.5, col: [1, .9, .76], sky: 1.1, env: 2.4, exp: 1.78, fog: .00006, fc: [.45, .52, .64], fs: [1.2, .9, .62], az: 2.3 },
+  averse: { sun: .5, col: [.9, .95, 1], sky: .8, env: 1.9, exp: 2.15, fog: .00062, fc: [.27, .30, .335], fs: [.31, .335, .36], az: 0 },
   crepuscule: { sun: 3.2, col: [1, .5, .28], sky: .85, env: 2, exp: 2.35, fog: .00019, fc: [.27, .24, .33], fs: [1.25, .52, .3], az: 1.2 },
-  soirpluie: { sun: .35, col: [.75, .7, .9], sky: .3, env: .8, exp: 2.5, fog: .0005, fc: [.085, .085, .12], fs: [.13, .105, .12], az: 0 },
+  soirpluie: { sun: .35, col: [.75, .7, .9], sky: .3, env: .9, exp: 2.9, fog: .0005, fc: [.085, .085, .12], fs: [.13, .105, .12], az: 0 },
   nuitclaire: { sun: .8, col: [.55, .68, 1], sky: .08, env: .5, exp: 4.6, fog: .00012, fc: [.012, .017, .03], fs: [.025, .032, .05], az: 4 },
   nuit: { sun: .55, col: [.55, .68, 1], sky: .035, env: .3, exp: 4.6, fog: .00055, fc: [.013, .017, .027], fs: [.03, .035, .05], az: 4 },
 };
