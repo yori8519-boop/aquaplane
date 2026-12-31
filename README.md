@@ -68,7 +68,7 @@ Les joueurs sont reliés directement en WebRTC ; seul l'échange initial passe p
 - Relief, photographies aériennes, routes et bâtiments : © IGN, Licence Ouverte 2.0.
 - Tracé du circuit : © contributeurs OpenStreetMap, ODbL.
 - Voitures (CC BY 4.0, modèles modifiés : maillages allégés, matériaux refaits) : Porsche 930 par [Karol Miklas](https://sketchfab.com/karolmiklas), Porsche 911 par [JK3Dstudios](https://sketchfab.com/JK3Dstudio), AE86 et Skyline R34 par [Lexyc16](https://sketchfab.com/Lexyc16), Supra par [Willy Decarpentrie](https://sketchfab.com/skudgee), Audi R8 par [IPfuentes](https://sketchfab.com/IPfuentes), AMG GT R par [SimonStrikesBack](https://sketchfab.com/SimonStrikesBack), Tesla Roadster par [metarex.4d](https://sketchfab.com/metarex.4d), Mazda MX-5 Miata par [BlackSnow02](https://sketchfab.com/BlackSnow02), Citroën Ami vraisemblablement par [niev](https://sketchfab.com/niev) (à confirmer).
-- Chênes et hêtres : [Nicholas01](https://sketchfab.com/Nicholas01), CC BY 4.0. Ciels, sols, neige, sapins, pins, rochers, falaises scannées et matières des bâtiments : Poly Haven, CC0.
+- Chênes et hêtres : [Nicholas01](https://sketchfab.com/Nicholas01), CC BY 4.0. Ciels, sols, neige, herbes, fleurs et fougères, sapins, pins, rochers, falaises scannées et matières des bâtiments : Poly Haven, CC0.
 - Bruitages et détonations d'échappement : [BigSoundBank](https://bigsoundbank.com), Joseph Sardin, CC0. Les moteurs sont recomposés cylindre par cylindre par `src/moteur.js`, dans l'ordre d'allumage de chaque voiture.
 - three.js et PeerJS : licence MIT.
 

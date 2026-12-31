@@ -66,13 +66,13 @@ export class Vehicle {
     return 1 / this.m + t[0] * t[0] / this.I[0] + t[1] * t[1] / this.I[1] + t[2] * t[2] / this.I[2];
   }
   // Contact ponctuel (point monde, normale sortante, enfoncement). Renvoie la vitesse d'impact.
-  contact(p, n, depth, { e = .15, mu = .35, va = null, push = .6, im = 0 } = {}) {
+  contact(p, n, depth, { e = .15, mu = .35, va = null, push = .6, im = 0, jmax = 1e9 } = {}) {
     const r = [p[0] - this.pos[0], p[1] - this.pos[1], p[2] - this.pos[2]], v = this.velAt(...r);
     if (va) { v[0] -= va[0]; v[1] -= va[1]; v[2] -= va[2]; }
     const vn = v[0] * n[0] + v[1] * n[1] + v[2] * n[2];
     if (im || va) this.touch = .3; for (let i = 0; i < 3; i++) this.pos[i] += n[i] * depth * push;
     if (vn >= 0) return 0;
-    const j = -(1 + e) * vn / (this.invMassAt(...r, ...n) + im); const t = [v[0] - vn * n[0], v[1] - vn * n[1], v[2] - vn * n[2]], tl = Math.hypot(...t) || 1;
+    const j = Math.min(jmax, -(1 + e) * vn / (this.invMassAt(...r, ...n) + im)); const t = [v[0] - vn * n[0], v[1] - vn * n[1], v[2] - vn * n[2]], tl = Math.hypot(...t) || 1;
     const jt = Math.min(mu * j, tl / this.invMassAt(...r, t[0] / tl, t[1] / tl, t[2] / tl)) / tl;
     this.impulse(...r, n[0] * j - t[0] * jt, n[1] * j - t[1] * jt, n[2] * j - t[2] * jt);
     return -vn;

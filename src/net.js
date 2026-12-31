@@ -17,6 +17,7 @@ export class Net {
   clean(i) { return { n: String(i?.n || 'Pilote').slice(0, 14), c: Object.hasOwn(CARS, i?.c) ? i.c : 'p930', p: /^#[0-9a-f]{6}$/i.test(i?.p) ? i.p : null }; }
   recv(c, m) { if (!m || typeof m !== 'object') return; const host = this.role === 'host', id = host ? c.peer : m.id;
     if (m.t === 'hi' && !host) { this.applyWorld(m.w); for (const [i, p] of (m.l || []).slice(0, MAX)) if (i !== this.id) this.add(String(i), this.clean(p)); } else if (m.t === 'world' && !host) this.applyWorld(m.w); else if (m.t === 'me') { this.add(String(id), this.clean(m.i)); if (host) this.send({ t: 'me', id, i: this.clean(m.i) }, c); } else if (m.t === 'bye' && !host) this.drop(m.id); else if (m.t === 'full') { this.g.ui.toast('Salon complet'); this.leave(); }
+    else if (m.t === 'bord' || m.t === 'rail') { this.g.flora?.bord?.recu(m); if (host) this.send(m, c); return; }
     else if (['b', 'but', 'tag', 'loup'].includes(m.t)) { if (this.g.jeux.recv(m, id) && host) this.send({ ...m, id }, c); return; }
     else if (m.t === 's') { const p = this.players.get(id); if (!p || !Array.isArray(m.d) || m.d.length < 13 || !m.d.every(num)) return; p.d = m.d; p.at = performance.now(); if (!p.pos) { p.pos = m.d.slice(0, 3); p.q = m.d.slice(3, 7); } if (host) this.send({ t: 's', id, d: m.d }, c); } this.g.ui.net(); }
   applyWorld(w) { if (w && Object.hasOwn(MAPS, w.map)) this.g.joinWorld({ map: w.map, wx: String(w.wx), tod: String(w.tod), winter: !!w.winter, jeu: String(w.jeu), mode: w.mode === 'chill' ? 'chill' : 'real' }); }
