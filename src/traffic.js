@@ -1,6 +1,6 @@
 // Trafic : circule à droite, ralentit dans les virages, évite de percuter par l'arrière.
 import { loadCar } from './cars.js';
-import { CARS } from './specs.js';
+import { CARS } from './specs.js'; import { Vehicle, V } from './physics.js'; import { Corps, contacts, resout } from './choc.js';
 import * as THREE from '../vendor/three.module.js';
 const COL = ['#a9aeb3', '#14161a', '#ecebe6', '#8c1512', '#1d3a63', '#4c555d', '#0f2b20', '#7d8a94'];
 export class Traffic {
@@ -9,9 +9,9 @@ export class Traffic {
   spawn(t, ps) { const { map } = this; t.dir = map.loop ? 1 : (Math.random() < .6 ? -1 : 1); const d = Math.random() < .78 ? (t.neuf ? 140 : 430) + Math.random() * 430 : -160 - Math.random() * 600; /* jamais d'apparition sous les yeux du joueur */ let s = ps + d; if (map.loop) s = (s + map.length) % map.length; if (s < 60 || s > map.length - 80) { t.on = false; return; } if (this.list.some(o => o !== t && o.on && Math.abs(o.s - s) < 45)) return; t.s = s; t.v = 14; t.on = true; t.neuf = 0; t.pose = 0; t.ax = t.ay = 0; t.off = [0, 0]; t.kick = [0, 0, 0]; t.yawK = 0; t.spin = 0; t.wreck = 0; }
   update(dt, ps, player, lights, goutte = 0, cam) {
     const { map } = this; for (const t of this.list) {
-      let gap = t.s - ps; if (map.loop) gap = ((gap + map.length * 1.5) % map.length) - map.length / 2; if (!t.on || Math.abs(gap) > 900) { this.spawn(t, ps); t.car.root.visible = false; continue; }
+      let gap = t.s - ps; if (map.loop) gap = ((gap + map.length * 1.5) % map.length) - map.length / 2; const D0 = t.actif && cam ? Math.hypot(t.pos[0] - cam.x, t.pos[2] - cam.z) : 0; if (t.actif && t.on && D0 < 420) { this.montre(t, dt, lights, goutte, D0); continue; } if (t.actif || t.corps && Math.abs(gap) > 900) this.retire(t); if (!t.on || Math.abs(gap) > 900) { this.spawn(t, ps); t.car.root.visible = false; continue; }
       let want = (map.loop ? 48 : 21) * t.pace; for (let k = 6; k < 70; k += 8) { const c = Math.abs(map.curv[map.wrap(Math.round((t.s + t.dir * k) / 2))]); want = Math.min(want, Math.sqrt((map.loop ? 9 : 4.2) / Math.max(c, .001)) + k * .12); } if (map.winter) want *= .62;
-      for (const o of this.list) if (o !== t && o.on && o.dir === t.dir) { const g = (o.s - t.s) * t.dir; if (g > 0 && g < 26) want = Math.min(want, o.v * Math.max(0, (g - 8) / 14)); } const pg = gap * -t.dir; if (pg > 0 && pg < 30 && player.lat * t.dir < 1.2) want = Math.min(want, Math.max(0, (pg - 8) * .9)); if (t.wreck > 0) { t.wreck -= dt; want = 0; }
+      for (const o of this.list) if (o !== t && o.on && o.actif && o.lat != null && Math.abs(o.lat + t.dir * map.hw * .5) < 2.3) { const g = (o.s - t.s) * t.dir; if (g > 0 && g < 75) want = Math.min(want, Math.sqrt(Math.max(0, 9 * (g - 9)))); } /* accident sur la voie : on s'arrête avant */ for (const o of this.list) if (o !== t && o.on && !o.actif && o.dir === t.dir) { const g = (o.s - t.s) * t.dir; if (g > 0 && g < 26) want = Math.min(want, o.v * Math.max(0, (g - 8) / 14)); } const pg = gap * -t.dir; if (pg > 0 && pg < 30 && player.lat * t.dir < 1.2) want = Math.min(want, Math.max(0, (pg - 8) * .9)); if (t.wreck > 0) { t.wreck -= dt; want = 0; }
       const br = want < t.v - .6, v0 = t.v; t.v += Math.max(-8 * dt, Math.min(2.4 * dt, want - t.v)); t.s += t.v * t.dir * dt; if (map.loop) t.s = (t.s + map.length) % map.length; const f = t.s / 2, i = Math.floor(f), P = map.at(i * 2), Q = map.at(i * 2 + 2), a = f - i; if (!map.loop && (t.s < 20 || t.s > map.length - 20)) { t.on = false; continue; }
       const lat = -t.dir * map.hw * .5; const tx = P.tx + (Q.tx - P.tx) * a, tz = P.tz + (Q.tz - P.tz) * a, h = P.y + (Q.y - P.y) * a - P.bank * lat, slope = (Q.y - P.y) / 2; const r = t.car.root; for (let k = 0; k < 2; k++) { t.off[k] += t.kick[k] * dt; t.kick[k] *= Math.exp(-1.8 * dt); if (t.wreck <= 0) t.off[k] *= Math.exp(-.5 * dt); } t.yawK += t.spin * dt; t.spin *= Math.exp(-1.6 * dt); if (t.wreck <= 0) t.yawK *= Math.exp(-1 * dt);
       const x = P.x + (Q.x - P.x) * a + tz * lat + t.off[0], z = P.z + (Q.z - P.z) * a - tx * lat + t.off[1]; const yaw = Math.atan2(tx * t.dir, tz * t.dir), Y = yaw + t.yawK, D = cam ? Math.hypot(x - cam.x, z - cam.z) : 0;
@@ -24,6 +24,34 @@ export class Traffic {
       t.vel = [Math.sin(yaw) * t.v + t.kick[0], 0, Math.cos(yaw) * t.v + t.kick[1]]; t.yaw = yaw + t.yawK; t.pos = [x, h, z];
     }
   }
-  bump(t, n, sp) { t.kick[0] -= n[0] * sp * .55; t.kick[1] -= n[2] * sp * .55; t.spin += (Math.random() - .5) * sp * .22; t.wreck = Math.max(t.wreck || 0, sp > 6 ? 7 : 1.2); }
+  // corps solide de la voiture, calé sur sa position tant qu'elle suit sa file
+  corpsDe(t) {
+    if (!t.corps) { t.corps = new Corps(new Vehicle(CARS[t.car.id], t.car.wheelInfo), t.car.dim, t.car.bb); t.surfs = [{}, {}, {}, {}]; } if (t.actif) return t.corps;
+    const v = t.corps.v, q = t.car.root.quaternion.toArray(), o = V.rot(q, 0, v.h, v.zc); v.q = q; v.pos = [t.car.root.position.x + o[0], t.car.root.position.y + o[1], t.car.root.position.z + o[2]]; v.v = [...t.vel]; v.w = [0, 0, 0]; return t.corps;
+  }
+  // premier choc : la voiture quitte sa file et passe en simulation complète
+  reveille(t) { t.dort = 0; if (t.actif) return; const v = this.corpsDe(t).v; t.actif = true; t.calme = 0; t.bloque = 0; t.hs = 0; v.damage = { total: 0, engine: 0, steer: 0, hits: [] }; v.gear = 1; v.rpm = v.spec.idle; v.steer = 0; for (const w of v.wheels) { w.om = t.v / w.r; w.comp = w.x0; w.casse = 0; } }
+  touche(t, r, g) { if (r.s > 1) t.calme = 0; const v = t.corps.v; if (r.s > 2.2 && v.time - (t.hitT ?? -9) > .12) { t.hitT = v.time; v.hit(r.s, r.p); g.casse(t.car, t.corps, r.p, r.n.map(k => -k), r.s, false); if (v.damage.total > .3 || r.s > 9) t.hs = 1; } }
+  physique(dt, g) {
+    const { map } = this, A = this.list; for (const t of A) { if (!t.on || !t.actif || t.dort) continue; const C = t.corps, v = C.v; this.conduit(t, dt, g); v.step(dt, (x, z, w) => map.surface(x, z, t.surfs[w.i])); const r = g.murs(C, dt, false); if (r.s > 1.5) this.touche(t, r, g);
+      for (const o of A) if (o !== t && o.on && o.pos && (!o.actif || o.dort || A.indexOf(o) > A.indexOf(t)) && Math.abs(o.pos[0] - v.pos[0]) < 7 && Math.abs(o.pos[2] - v.pos[2]) < 7) { const L = contacts(C, this.corpsDe(o), (t.memos ||= new Map()).get(o) || t.memos.set(o, {}).get(o)); if (L.length) { this.reveille(o); const k = resout(C, o.corps, L, dt); if (k.s > .3) { this.touche(t, { ...k, n: k.n.map(q => -q) }, g); this.touche(o, k, g); } } }
+      if (!v.pos.every(Number.isFinite) || !v.v.every(Number.isFinite) || v.pos[1] < map.height(v.pos[0], v.pos[2]) - 8) { this.retire(t); continue; }
+      const W = Math.hypot(...v.w), im = v.speed < .06 && W < .06 ? (t.im = (t.im || 0) + dt) : t.im = 0; if (im > 1.2 && (t.hs || t.calme > 9)) t.dort = 1; t.pos = [v.pos[0], v.pos[1] - v.h, v.pos[2]]; t.vel = [...v.v];
+      if (C.plis.length) { t.plT = (t.plT || 0) + dt; const s = C.plis.reduce((a, q) => a + q.d, 0); if (s > .12 || t.plT > .07) { if (s > .006) t.car.plie(g.tole(C)); C.plis.length = 0; t.plT = 0; } } }
+  }
+  // après le choc : le conducteur freine, puis repart et rejoint sa file si la voiture roule encore ; sinon, feux de détresse
+  conduit(t, dt, g) {
+    const v = t.corps.v, I = v.input, { map } = this; t.calme += dt; I.throttle = 0; I.steer = 0; I.brake = 1; I.hand = 0; const L = map.locate(v.pos[0], v.pos[2]); if (L) { t.s = L.s; t.lat = L.lat; } t.v = v.v[0] * (L?.tx || 0) * t.dir + v.v[2] * (L?.tz || 0) * t.dir; if (t.calme < 2.6 || t.hs) return; const up = V.rot(v.q, 0, 1, 0)[1]; if (!L || up < .8 || t.bloque > 9) { t.hs = 1; return; }
+    const P = map.at(L.s + t.dir * Math.max(8, v.speed * .9)), o = -t.dir * map.hw * .5, l = V.inv(v.q, P.x + P.tz * o - v.pos[0], 0, P.z - P.tx * o - v.pos[2]); const pv = g.veh, d = V.inv(v.q, pv.pos[0] - v.pos[0], 0, pv.pos[2] - v.pos[2]); if (d[2] > 0 && d[2] < 9 && Math.abs(d[0]) < 2.1) { t.calme = Math.min(t.calme, 3); return; } if (l[2] < 0) { t.hs = 1; return; }
+    const a = Math.atan2(l[0], l[2]); I.steer = Math.max(-1, Math.min(1, a * 2.6)); I.brake = 0; I.throttle = v.speed < 8 ? .35 : 0; t.bloque = v.speed < .6 ? t.bloque + dt : 0; const e = L.lat - o, f = v.fwd, al = (f[0] * L.tx + f[2] * L.tz) * t.dir;
+    if (Math.abs(e) < .7 && al > .994 && v.speed > 4) { t.actif = false; t.v = v.speed; t.off = [L.tz * e, -L.tx * e]; t.kick = [0, 0, 0]; t.spin = 0; t.yawK = Math.atan2(f[0] * L.tz - f[2] * L.tx, f[0] * L.tx + f[2] * L.tz) * 1; if (t.dir < 0) t.yawK = Math.atan2(-(f[0] * L.tz - f[2] * L.tx), -(f[0] * L.tx + f[2] * L.tz)); t.wreck = 0; t.pose = 0; t.car.detresse(false); }
+  }
+  retire(t) { t.on = false; t.actif = false; t.dort = 0; t.hs = 0; t.corps = null; t.memos = null; t.lat = null; t.car.repair(); t.car.detresse(false); t.car.root.visible = false; }
+  // image d'une voiture simulée
+  montre(t, dt, lights, goutte, D) {
+    const v = t.corps.v, c = t.car, o = V.rot(v.q, 0, -v.h, -v.zc), r = c.root; r.position.set(v.pos[0] + o[0], v.pos[1] + o[1], v.pos[2] + o[2]); r.quaternion.set(...v.q); r.visible = true; for (const b of [c.body, c.cab]) b.rotation.set(0, 0, 0);
+    v.wheels.forEach((w, i) => { const W = c.wheels[i]; W.piv.position.y = W.p[1] + w.comp - w.sag; W.piv.position.z = W.p[2] + (W.recul || 0); W.piv.rotation.set(0, w.steer + (W.tordu || 0) * .8 * Math.sign(W.p[0]), (W.tordu || 0) * Math.sign(W.p[0])); W.sp.rotation.x = w.spin % 6.28318; });
+    const loin = D > (t.loin === false ? 95 : 85); if (loin !== t.loin) { t.loin = loin; c.loin(loin); } this.clg = (this.clg || 0) + dt / this.list.length; c.lights(lights, v.input.brake > .1); c.detresse(this.clg % .8 < .42 && v.speed < 6); c.shadow.visible = v.air < .1 && V.rot(v.q, 0, 1, 0)[1] > .7; c.inst.uDrop.value = D < 30 ? goutte : 0; if (this.terrain) c.inst.uSunK.value += (this.terrain.shadowAt(v.pos[0], v.pos[2]) - c.inst.uSunK.value) * Math.min(1, dt * 5); t.yaw = Math.atan2(v.fwd[0], v.fwd[2]); c.sync();
+  }
   clear() { this.gen++; this.list.forEach(t => { this.scene.remove(t.car.root); t.car.dispose(); }); this.list = []; }
 }

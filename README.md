@@ -8,9 +8,9 @@ Jeu de conduite réaliste dans le navigateur, écrit en JavaScript avec three.js
 - **Étincelles** le long des glissières, des murets et des autres voitures.
 - **Citroën Ami lance-flammes** : jusqu'à sept mètres de feu aux échappements quand le turbo pousse, visibles aussi par les amis (`src/flammes.js`).
 - **Montagnes sur 40 km** : relief IGN à 20 m et photo aérienne, avec la même matière que le terrain proche.
-- **Vue intérieure dans chaque voiture** : volant qui tourne, compteurs et écrans en direct, tête libre à la souris. Les habitacles de la 930, de l'AE86, de la R34 et de la R8 sont modélisés dans Blender (`tools/habitacles.py`).
+- **Vue intérieure dans chaque voiture** : volant qui tourne, compteurs et écrans en direct, rétroviseurs qui montrent vraiment la route derrière (`src/retro.js`), conducteur ganté qui tourne le volant et passe les vitesses (`src/mains.js`), cuir, tissu et Alcantara en relief, tête libre à la souris. Les habitacles de la 930, de l'AE86, de la R34 et de la R8 sont modélisés dans Blender (`tools/habitacles.py`).
 - **Été ou hiver, jour, crépuscule ou nuit, sec, après la pluie, averse ou orage** : l'heure et la météo se choisissent séparément. Avec flaques et reflets en espace écran, gouttes sur la carrosserie et le pare-brise, essuie-glaces, projections des roues, neige avec congères, ornières et traces de pneus.
-- **Mode chill** sans dégâts, **mode réaliste** avec tôle froissée, moteur et direction touchés.
+- **Mode chill** sans dégâts, **mode réaliste** avec de vraies zones de déformation (`src/choc.js`) : la tôle se plie, le pare-brise se fend, les roues se voilent, les pare-chocs s'arrachent et les autres voitures sont projetées à leur tour. Les amis voient les dégâts.
 - **Multijoueur** jusqu'à 5, de pair à pair, avec un code de salon : on peut se pousser, klaxonner et se rejoindre.
 - **Bac à sable** (tremplins, cônes, bottes de paille, ballon géant et buts) et **partie de Loup** entre amis.
 - **Balade libre** par défaut ; le chronomètre s'active dans les réglages.
