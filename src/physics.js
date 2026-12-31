@@ -135,14 +135,14 @@ export class Vehicle {
       const kp = .095 * g.soft, ap = PEAK * g.soft, dv = Math.max(av, 3.2); const kap = (w.om * w.r - vl) / dv, alp = Math.atan2(vs, Math.max(av, 1.2)); w.kap = kap; w.alp = alp;
       const a = kap / kp, b = -alp / ap, rho = Math.hypot(a, b); w.slip = rho; const D = mu * Fz; w.D = D; let Fl = 0, Fs = 0; if (rho > 1e-4) { const m = D * grip(rho) / rho; Fl = m * a; Fs = m * b; }
       const lim = this.m * .25 * Math.abs(vs) / dt * .45; Fs = clamp(Fs, -lim, lim);
-      if (av < .6 && I.brake > .05 || (av < .4 && thr < .02)) { const li = this.m * .25 * av / dt * .4; Fl = clamp(-Math.sign(vl) * Math.min(li, D * .9), -D, D); }
+      let colle = false; if (av < .6 && I.brake > .05 || (av < .4 && thr < .02)) { const li = this.m * .25 * av / dt * .4; Fl = clamp(-Math.sign(vl) * Math.min(li, D * .9), -D, D); colle = thr < .02; }
       w.slide = w.ground ? Math.hypot(w.om * w.r - vl, vs) * clamp(rho - .85, 0, 1) : 0; w.vl = vl; w.vs = vs;
       // couple sur la roue
       let Td = 0; if (w.front ? s.split > 0 : s.split < 1) { Td = axT * (w.front ? s.split : 1 - s.split) / 2; const lk = s.lsd * this.m * .16; Td += clamp((o.om - w.om) * lk, -this.m * .5, this.m * .5); }
       const cap = Math.sign(w.om) || 1; let Tb = I.brake * s.brake * (w.front ? .62 : .38) * this.m * 9.81 * w.r / 2 * 1.35; if (this.assist.abs && av > 3 && kap < -.13) Tb *= clamp(1 - (-kap - .13) * 9, .08, 1);
       if (!w.front && I.hand) Tb += I.hand * this.m * 9.81 * w.r * .55;
       const roll = (g.roll + .000004 * av * av) * Fz * w.r; const K = D * BS * CS / kp / dv * w.r * w.r / w.I * (rho > 1 ? .2 : 1);
-      let no = w.om + dt * (Td - Fl * w.r) / w.I / (1 + dt * K); const br = (Tb + roll) / w.I * dt; no = Math.abs(no) < br && Tb > 1 ? 0 : no - Math.sign(no) * Math.min(Math.abs(no), br * (Tb > 1 ? 1 : .0)); w.om = no; w.spin += no * dt;
+      let no = w.om + dt * (Td - Fl * w.r) / w.I / (1 + dt * K); const br = (Tb + roll) / w.I * dt; no = Math.abs(no) < br && Tb > 1 ? 0 : no - Math.sign(no) * Math.min(Math.abs(no), br * (Tb > 1 ? 1 : .0)); if (colle) no = vl / w.r + (w.om - vl / w.r) * Math.exp(-dt * 25); /* pneu collé au sol : la force qui retient la voiture ne doit pas lancer la roue */ w.om = no; w.spin += no * dt;
       const Frr = -Math.sign(vl) * Math.min(Math.abs(vl) * this.m * .25 / dt, (g.roll + .000004 * av * av) * Fz + (g.water > 0 ? g.water * av * av * .22 : 0));
       const FX = n[0] * Fz + fx * (Fl + Frr) + sx * Fs, FY = n[1] * Fz + fy * (Fl + Frr) + sy * Fs, FZ = n[2] * Fz + fz * (Fl + Frr) + sz * Fs;
       F[0] += FX; F[1] += FY; F[2] += FZ; const ry = cr[1] * .92; M[0] += ry * FZ - cr[2] * FY; M[1] += cr[2] * FX - cr[0] * FZ; M[2] += cr[0] * FY - ry * FX;
