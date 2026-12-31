@@ -78,5 +78,5 @@ async function write(list,file,tex){const d=new Document();d.createExtension(KHR
   if(o.tx)pr.setAttribute('TEXCOORD_0',A('VEC2',new Float32Array(o.u)));nodes[w<0||w==5&&!V?4:w].getMesh().addPrimitive(pr)}
  await d.transform(quantize({quantizePosition:14,quantizeNormal:8,quantizeTexcoord:12,quantizationVolume:'scene'}));await new NodeIO().registerExtensions(ALL_EXTENSIONS).write(file,d);return fs.statSync(file).size}
 fs.mkdirSync('assets/cars',{recursive:true});const nt=l=>l.reduce((a,o)=>a+o.ix.length/3,0)|0;
-const LO=process.argv[4]=="lod",h=LO?[]:build(C.tri);if(!LO)ao(h,C.wh?24:40);const a=LO?0:await write(h,`assets/cars/${K}.glb`,true);const l=build(7e3);ao(l,24);const b=await write(l,`assets/cars/${K}_lod.glb`,false);
-[lo,hi]=bb();console.log(K,'tri',T,'->',nt(h),(a/1e6).toFixed(1)+'Mo LOD',nt(l),(b/1e6).toFixed(2)+'Mo prims',h.length,'dim',hi.map((q,i)=>(q-lo[i]).toFixed(2)).join('x'),'ymin',lo[1].toFixed(2),'roues',wh.map((w,i)=>org[i].map(q=>q.toFixed(2)).join(',')+' r'+w.r.toFixed(3)).join(' | '));
+const LO=false,h=LO?[]:build(C.tri);if(!LO)ao(h,C.wh?24:40);const a=LO?0:await write(h,`assets/cars/${K}.glb`,true);
+[lo,hi]=bb();console.log(K,'tri',T,'->',nt(h),(a/1e6).toFixed(1)+'Mo prims',h.length,'dim',hi.map((q,i)=>(q-lo[i]).toFixed(2)).join('x'),'ymin',lo[1].toFixed(2),'roues',wh.map((w,i)=>org[i].map(q=>q.toFixed(2)).join(',')+' r'+w.r.toFixed(3)).join(' | '));
