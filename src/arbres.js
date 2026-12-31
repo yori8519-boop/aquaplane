@@ -1,6 +1,6 @@
 // Arbres proches en vraie 3D : tronc et branches maillés, feuillage en 128 touffes photographiées sur le modèle scanné.
 import * as THREE from '../vendor/three.module.js';
-import { U, FOG, HEAD, hook } from './terrain.js';
+import { U, FOG, HEAD, hook } from './terrain.js'; import { NIV } from './niveau.js';
 const FOGOUT = '#include <opaque_fragment>\n gl_FragColor.rgb = fogIt(gl_FragColor.rgb, vW, cameraPosition);';
 export const TEINTE = /* glsl */`vec3 teinte(vec3 c, float k, float r) { c = mix(vec3(dot(c, vec3(.3, .59, .11))), c, .74); if (k > 4.5) { float l = dot(c, vec3(.3, .59, .11)); return mix(vec3(l), c, .62) * mix(vec3(.62, .72, .5), vec3(.9, .82, .56), r); } if (k > 2.5) return c * mix(vec3(.74, 1.0, .70), vec3(1.0, 1.22, .78), r); return c * mix(vec3(.46, .68, .52), vec3(.70, .88, .62), r); }`;
 export class Arbres {

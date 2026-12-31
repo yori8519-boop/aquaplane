@@ -1,6 +1,6 @@
 // Rétroviseurs : la route derrière est filmée une fois, puis chaque glace y lit la direction que son miroir renvoie vraiment à l'œil.
 import * as THREE from '../vendor/three.module.js';
-import { U } from './terrain.js';
+import { U } from './terrain.js'; import { NIV } from './niveau.js';
 // cotes de la glace extérieure côté conducteur [x0, x1, y0, y1, z0, z1, décalage] et rétroviseur central ajouté [y, z] quand le modèle n'en a pas
 const EXT = { p930: [.785, .935, .805, .905, .3, .4], p911: [.76, .925, .89, 1.02, .2, .4], ae86: [-.92, -.745, .835, .935, .3, .45], r34: [-.925, -.795, .915, 1.005, .28, .42], suprab: [.76, .93, .87, .97, .3, .34], r8: [.835, 1.01, .835, .935, .6, .72], amgb: [.845, .995, .893, .987, -.02, .06], miata: [.745, .895, .745, .845, -.05, .08], ami: [.612, .698, .815, 1.035, .4, .5] };
 const INT = { ae86: [1.145, .06], r34: [1.195, .16], suprab: [1.12, -.03], r8: [1.095, .42], ami: [1.305, .42], p911: [1.15, .2] };
@@ -29,9 +29,9 @@ export class Retros {
   }
   montre(v) { for (const e of this.L) e.m.visible = v; }
   rendre(g) {
-    if (!this.L.length) return; const r = g.r, c = Retros.cam, root = this.car.root, n = g.q > 1 ? 1280 : g.q ? 896 : 512; if (!Retros.rt || Retros.rt.width !== n) { Retros.rt?.dispose(); Retros.rt = new THREE.WebGLRenderTarget(n, n / 4, { type: THREE.HalfFloatType, samples: g.q > 1 ? 2 : 0 }); } const rt = Retros.rt;
+    if (!this.L.length) return; const r = g.r, c = Retros.cam, root = this.car.root, n = g.q > 1 ? 1280 : g.q ? 896 : NIV.mini ? 320 : 512; if (!Retros.rt || Retros.rt.width !== n) { Retros.rt?.dispose(); Retros.rt = new THREE.WebGLRenderTarget(n, n / 4, { type: THREE.HalfFloatType, samples: g.q > 1 ? 2 : 0 }); } const rt = Retros.rt;
     c.layers.enable(1); c.position.set(0, 1.12, -.6).applyMatrix4(root.matrixWorld); c.quaternion.copy(root.quaternion); c.updateMatrixWorld(true); c.matrixWorldInverse.copy(c.matrixWorld).invert(); const f = this.f ||= new THREE.Frustum(); f.setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); g.flora.arriere = f;
-    if ((this.k = (this.k || 0) + 1) % (g.q ? 2 : 4) === 1) { g.terrain.update(c.position, f, .55); const cach = [root, g.precip.m, g.flora.grass, g.ps.m].filter(x => x?.visible), old = r.getRenderTarget(), sh = r.shadowMap.autoUpdate, pl = U.uPlOn.value; cach.forEach(x => x.visible = false); r.shadowMap.autoUpdate = false; U.uPlOn.value = 0; r.setRenderTarget(rt); r.clear(); r.render(g.scene, c); r.setRenderTarget(old); r.shadowMap.autoUpdate = sh; U.uPlOn.value = pl; cach.forEach(x => x.visible = true); this.vp = c.projectionMatrix.clone().multiply(new THREE.Matrix4().extractRotation(c.matrixWorldInverse)); }
+    if ((this.k = (this.k || 0) + 1) % (g.q ? 2 : NIV.mini ? 6 : 4) === 1) { g.terrain.update(c.position, f, .55); const cach = [root, g.precip.m, g.flora.grass, g.ps.m, ...(NIV.mini ? g.flora.decors() : [])].filter(x => x?.visible), old = r.getRenderTarget(), sh = r.shadowMap.autoUpdate, pl = U.uPlOn.value; cach.forEach(x => x.visible = false); r.shadowMap.autoUpdate = false; U.uPlOn.value = 0; r.setRenderTarget(rt); r.clear(); r.render(g.scene, c); r.setRenderTarget(old); r.shadowMap.autoUpdate = sh; U.uPlOn.value = pl; cach.forEach(x => x.visible = true); this.vp = c.projectionMatrix.clone().multiply(new THREE.Matrix4().extractRotation(c.matrixWorldInverse)); }
     const q = root.quaternion, o = new THREE.Vector3(), x = new THREE.Vector3(1, 0, 0).applyQuaternion(q), y = new THREE.Vector3(0, 1, 0).applyQuaternion(q); for (const e of this.L) { const u = e.m.material.uniforms; u.t.value = rt.texture; if (this.vp) u.uVP.value.copy(this.vp); o.copy(e.c).applyMatrix4(e.m.matrixWorld); root.worldToLocal(o); u.uN.value.copy(this.oeil).sub(o).normalize().add(e.d).normalize().applyQuaternion(q); u.uX.value.copy(x); u.uY.value.copy(y); }
   }
 }

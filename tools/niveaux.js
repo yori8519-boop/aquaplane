@@ -1,0 +1,4 @@
+// Comparaison des niveaux de qualité : await niv('mini'|0|1|2) mesure et photographie, montre() affiche la planche.
+window.KEEP = []; window.RES = {}; window.snap = f => { f(); const c = document.createElement('canvas'); c.width = 640; c.height = 360; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(game.r.domElement, 0, 0, 640, 360); KEEP.push(c); };
+window.montre = () => { document.getElementById('pl')?.remove(); const P = document.createElement('canvas'); P.width = 1280; P.height = 720; P.id = 'pl'; P.style.cssText = 'position:fixed;inset:0;z-index:99;width:100%;height:100%'; KEEP.forEach((c, i) => P.getContext('2d').drawImage(c, (i % 2) * 640, (i >> 1) * 360)); document.body.append(P); KEEP.length = 0; };
+window.niv = async (q, s = 3000) => { await qualite(q); await game.traffic.set(6); complet(s, 20); RES[q] = complet(s, 40); RES[q].tex = game.r.info.memory.textures; };

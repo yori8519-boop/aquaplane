@@ -2,7 +2,7 @@
 // clôtures, lignes électriques, tas de bois et bottes de foin.
 import * as THREE from '../vendor/three.module.js';
 import { propMat } from './flora.js';
-import { noise } from './map.js';
+import { noise } from './map.js'; import { NIV } from './niveau.js';
 const rng = s => () => (s = (s * 16807) % 2147483647) / 2147483647, cl = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
 const blanc = (() => { const t = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; return t; })();
 
@@ -170,7 +170,7 @@ export class Bord {
   }
   recu(m) { if (m.t === 'bord') { const o = this.objets[m.o], v = m.v; if (o && !o.T.fixe && o.mode !== 2 && Array.isArray(v) && v.length === 2 && v.every(q => typeof q === 'number' && Math.abs(q) < 150) && Math.hypot(...v) > .5) this.frappe(o, ...v); } else if (m.t === 'rail') { const { k, s, d } = m; if ((k === 0 || k === 1) && s >= 0 && s < this.map.length && d > 0 && d < 1.3) { const r = this.recul(k, s); if (d > r) this.enfonce(k, s, d - r); } } }
   // au loin, les petits objets disparaissent et les rails ne portent plus d'ombre
-  tri(cam) { for (const m of this.lots) { const b = m.boundingSphere, d = Math.hypot(b.center.x - cam.x, b.center.z - cam.z) - b.radius; m.visible = d < m.portee; m.castShadow = d < 90; } for (const c of this.rails) { const b = c.g.boundingSphere || (c.g.computeBoundingSphere(), c.g.boundingSphere), d = Math.hypot(b.center.x - cam.x, b.center.z - cam.z) - b.radius; c.m.visible = d < 1500; c.m.castShadow = c.P.castShadow = d < 90; c.P.visible = d < 350; } }
+  tri(cam) { const k = NIV.mini ? .42 : (this.f.q ? 1 : .7) * (this.f.eco < 1 ? .7 : 1); for (const m of this.lots) { const b = m.boundingSphere, d = Math.hypot(b.center.x - cam.x, b.center.z - cam.z) - b.radius; m.visible = d < m.portee * k; m.castShadow = d < 90; } for (const c of this.rails) { const b = c.g.boundingSphere || (c.g.computeBoundingSphere(), c.g.boundingSphere), d = Math.hypot(b.center.x - cam.x, b.center.z - cam.z) - b.radius; c.m.visible = d < 1500 * k; c.m.castShadow = c.P.castShadow = d < 90; c.P.visible = d < 350 * k; } }
   update(dt) {
     if (this.refaire?.size) { let n = 0; for (const c of this.refaire) { this.refaire.delete(c); this.former(c); if (++n > 2) break; } }
     for (const o of this.actifs) {

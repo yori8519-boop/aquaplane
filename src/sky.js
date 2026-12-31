@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three.module.js';
-import { U } from './terrain.js';
+import { U } from './terrain.js'; import { NIV, leger, mesureCiel } from './niveau.js';
 // Réglages lumière par ambiance : [soleil, couleur, ciel, environnement, exposition, brouillard (densité, couleur, couleur côté soleil)]
 const LOOK = {
   eclaircie: { sun: 6.6, col: [1, .93, .83], sky: 1.7, env: 2.3, exp: 1.36, fog: .00007, fc: [.50, .58, .68], fs: [1.0, .94, .82], az: 2.3, nua: .85, bru: .0032, aer: .9 },
@@ -21,12 +21,12 @@ export class Sky {
     this.pm = new THREE.PMREMGenerator(renderer); this.cache = {}; this.dir = new THREE.Vector3();
   }
   async set(id, wx, winter, az) {
-    this.info ||= await (await fetch('assets/sky/sky.json')).json(); const I = this.info[wx.sky], L = this.look = { ...LOOK[id], ...(az == null ? {} : { az }) }; const t = this.cache[wx.sky] ||= await new THREE.TextureLoader().loadAsync(`assets/sky/${wx.sky}.webp`); t.colorSpace = THREE.NoColorSpace; t.wrapS = THREE.RepeatWrapping; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter;
+    this.info ||= await (await fetch('assets/sky/sky.json')).json(); const I = this.info[wx.sky], L = this.look = { ...LOOK[id], ...(az == null ? {} : { az }) }; const t = this.cache[wx.sky + NIV.mini] ||= await new THREE.TextureLoader().loadAsync(leger(`assets/sky/${wx.sky}.webp`)); t.colorSpace = THREE.NoColorSpace; t.wrapS = THREE.RepeatWrapping; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter;
     const u = this.u; u.uSky.value = t; u.uSkyH.value = I.h; u.uSkyI.value = L.sky; u.uClip.value = wx.night ? 9 : 26;
     const a0 = Math.atan2(I.sun[2], I.sun[0]); u.uRot.value = a0 - L.az; const hl = Math.hypot(I.sun[0], I.sun[2]); let y = I.sun[1], h = hl; if (wx.grey) { y = .8; h = .6; } if (id === 'eclaircie') { y = .62; h = .8; } this.dir.set(Math.cos(L.az) * h, y, Math.sin(L.az) * h).normalize();
     const hc = I.horizon; u.uHor.value.setRGB(hc[0] * .45, hc[1] * .45, hc[2] * .5); this.sun.color.setRGB(...L.col); this.sun.intensity = L.sun * (winter ? .85 : 1); U.uSunDir.value.copy(this.dir); U.uFogCol.value.setRGB(...L.fc); U.uFogSun.value.setRGB(...L.fs); if (winter && !wx.night && !wx.dusk) U.uFogCol.value.lerp(new THREE.Color(.62, .68, .76), .45);
     U.uNua.value.z = L.nua || 0; U.uBru.value.y = (L.bru || 0) * (winter ? .6 : 1); U.uAer.value = L.aer || 0; U.uFogD.value = L.fog * (winter && wx.rain ? 2.1 : 1); U.uFogH.value = wx.grey ? .0012 : .0028; this.exposure = L.exp * (winter && !wx.night ? .68 : 1);
-    const sc = new THREE.Scene(); const d = this.dome.clone(); sc.add(d); const f = U.uFlash.value; U.uFlash.value = 0; this.rt?.dispose(); this.rt = this.pm.fromScene(sc, 0, .1, 200); U.uFlash.value = f; this.scene.environment = this.rt.texture; this.scene.environmentIntensity = L.env / L.sky * 1;
+    const sc = new THREE.Scene(); const d = this.dome.clone(); sc.add(d); const f = U.uFlash.value; U.uFlash.value = 0; this.rt?.dispose(); this.rt = this.pm.fromScene(sc, 0, .1, 200); U.uFlash.value = f; this.scene.environment = this.rt.texture; if (NIV.mini) mesureCiel(this.r, this.rt.texture); this.scene.environmentIntensity = L.env / L.sky * 1;
   }
   follow(p, shadow) { // calage au texel pour éviter le scintillement des ombres
     const s = this.sun, t = 92 / 2048 * 4; const x = Math.round(p.x / t) * t, z = Math.round(p.z / t) * t; s.target.position.set(x, p.y, z); s.position.set(x, p.y, z).addScaledVector(this.dir, 150); s.castShadow = shadow; }
